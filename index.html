@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="يمناك">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Umnak event planner</title>
+<meta name="claude:search" content="A working prototype of Umnak, an event planning marketplace app. Customers sign in with a phone code, browse brands and services in swipeable rows, save favourites, and plan each event in its own workspace with a location, budget, summary board, shortlists to compare and lock, then order and track. Includes staff and hosting services. Service providers accept orders and manage products. Switch between English and Arabic (right-to-left) on the login screen or in Account. It looks like a minimal white mobile app with black text, soft pastel rounded cards, bold numbers and a tick-off checklist for each event.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Dancing+Script:wght@700&family=Archivo+Black&family=Josefin+Sans:wght@600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Restyled to Shatha's pick: B soft cards for browsing + C bold checklist for the event plan
+   VOICE occasion app: calm, minimal, a shipped mobile product
+   IDEA the Umnak phone app; each event is a planning workspace (board, shortlists, locked choices)
+   PICTURE the app itself, opening on Shatha's home with swipeable service rows and her next event
+   COLOUR white ground, black ink and buttons, soft orange/coral/blue glow only in headers, thin orange bars
+   TYPE Playfair Display for titles + Inter, black on white (Shatha's reference screens)
+   LAYOUT laptop: guide panel left, phone right; phone: the app fills the screen */
+:root{color-scheme:light;--bg:#f1f1f1;--app:#fff;--card:#f7f7f7;--ink:#111;--mute:#6e6e6e;--line:#e6e6e6;--soft:#f2f2f2;--acc:#e2581f;--acc2:#fde3d6;--blue:#2f57c9;--blue2:#e3eafc;--gold:#d9901a;--ok:#2c7a4b;--ok2:#e2f3e8;--bad:#c62828}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,'IBM Plex Sans Arabic',system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Inter,'IBM Plex Sans Arabic',system-ui,sans-serif;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,[role=button]{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stage{height:100%;display:flex;gap:48px;align-items:center;justify-content:center;padding:24px}
+.guide{width:340px;flex:none}
+.guide h1{font-size:48px}
+.guide p{color:var(--mute);margin:10px 0}
+.guide .demo{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+.guide .demo b{display:block}
+.guide small{color:var(--mute);font-size:13px}
+.phone{width:400px;height:min(860px,100%);background:var(--app);border-radius:44px;border:10px solid #111;box-shadow:0 30px 60px -30px rgba(0,0,0,.35);overflow:hidden;position:relative;display:flex;flex-direction:column}
+@media(max-width:860px){.guide{display:none}.stage{padding:0}.phone{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}}
+.top{background:linear-gradient(135deg,#dcd2fb 0%,#f8cfe0 55%,#fcdcc0 100%);padding:20px 18px 18px;flex:none;position:relative;border-radius:0 0 26px 26px;margin-bottom:4px}
+.top .icon-btn:not(.bk),.top .search input{background:rgba(255,255,255,.85)}
+.top .row{display:flex;align-items:center;gap:10px}
+.top h2{font-size:28px;flex:1}
+.top .sub{font-size:15px;margin-top:6px;color:#333}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:0;background:#f2f2f2;display:grid;place-items:center;position:relative;flex:none}
+.icon-btn svg{width:22px;height:22px}
+.icon-btn.bk{background:#3a3845;color:#fff}
+.dot{position:absolute;top:4px;right:4px;min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.main{flex:1;overflow-y:auto;padding:16px 16px 24px}
+.tabs{flex:none;display:flex;border-top:1px solid var(--line);background:#fff;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:#a8a8a8;padding:6px 0;position:relative;min-height:48px}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-current=true]{color:var(--ink)}
+.tabs .dot{top:0;right:calc(50% - 22px)}
+.search{position:relative;margin-top:14px}
+.search input{width:100%;height:48px;border-radius:999px;border:0;padding:0 16px 0 44px;background:#f2f2f2;font-size:16px}
+.search>svg{position:absolute;left:14px;top:15px;width:20px;height:20px;color:var(--mute)}
+.sugg{position:absolute;left:0;right:0;top:54px;background:#fff;border:1px solid var(--line);border-radius:12px;z-index:5;overflow:hidden;box-shadow:0 12px 24px -12px rgba(0,0,0,.25)}
+.sugg button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:10px 14px;text-align:start;min-height:44px}
+.sugg button:hover{background:var(--soft)}
+.sugg svg{width:20px;height:20px;flex:none}
+.hscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll>*{scroll-snap-align:start;flex:none}
+.cat{width:74px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;text-align:center;padding:0;line-height:1.2}
+.cat i{width:56px;height:56px;border-radius:16px;background:#f4f4f4;display:grid;place-items:center}
+.cat svg{width:26px;height:26px;stroke-width:1.5}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 10px;gap:10px}
+.sec h3{font-size:19px}
+.link{border:0;background:none;color:var(--ink);font-weight:600;font-size:14px;padding:8px 0;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.sc{width:150px;background:#f4f4f4;border:0;border-radius:18px;overflow:hidden;position:relative;text-align:start;padding-bottom:6px}
+.sc .im{height:96px;background:transparent;display:grid;place-items:center}
+.sc .im img{width:100%;height:100%;object-fit:cover}
+.sc .im svg{width:38px;height:38px;stroke-width:1.4}
+.sc .hero-im svg{width:72px;height:72px;stroke-width:1.2}
+.sc .bd{padding:8px 10px 10px;background:#fff;margin:0 6px;border-radius:12px}
+.sc b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.25;min-height:35px;font-weight:600}
+.sc .meta{display:flex;justify-content:space-between;gap:4px;margin-top:4px;font-size:13px}
+.save{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center}
+.save svg{width:18px;height:18px}
+.save[aria-pressed=true] svg{fill:currentColor}
+.row-item{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);position:relative}
+.row-item:last-child{border-bottom:0}
+.row-item .save{position:static;flex:none;background:#f2f2f2}
+.thumb{width:60px;height:60px;border-radius:12px;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--soft)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb svg{width:28px;height:28px;stroke-width:1.5}
+.grow{flex:1}
+.price{font-weight:700;white-space:nowrap}
+.stars{color:var(--gold);font-weight:700;white-space:nowrap}
+.muted{color:var(--mute);font-size:14px}
+.card{background:#f4f4f4;border:0;border-radius:18px;padding:14px;margin-bottom:12px}
+.btn{border:0;border-radius:999px;background:#3a3845;color:#fff;font-weight:600;min-height:50px;padding:0 20px;font-size:16px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.line{background:#fff;border:1px solid #dcdcdc;color:var(--ink)}
+.btn.wide{width:100%}
+.btn.sm{min-height:40px;font-size:14px;padding:0 14px;border-radius:999px}
+.btn:disabled{opacity:.4;cursor:default}
+.wa{background:#1f8f4e;color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.wa svg{width:20px;height:20px}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:10px 12px;font-size:16px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--ink);outline:0}
+.err{color:var(--bad);font-size:14px;font-weight:600;min-height:20px}
+.meter{height:6px;border-radius:3px;background:#e2e2e2;overflow:hidden}
+.meter i{display:block;height:100%;background:#3a3845;border-radius:3px;transition:width .4s}
+.meter.over i{background:#3a3845}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0;flex-wrap:wrap}
+.datetile{width:54px;height:58px;border-radius:14px;border:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;line-height:1}
+.datetile small{font-size:12px;font-weight:700;color:var(--acc)}
+.datetile b{font-size:24px;font-weight:800;margin-top:3px;letter-spacing:-.03em}
+.ev{display:flex;gap:12px;align-items:center}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:6px;background:var(--acc2);color:#b8400f;white-space:nowrap}
+.pill.ok{background:var(--ok2);color:var(--ok)}
+.pill.bad{background:#fde2e2;color:var(--bad)}
+.pill.blue{background:var(--blue2);color:var(--blue)}
+.pill.grey{background:var(--soft);color:var(--mute)}
+.qty{display:flex;align-items:center;gap:4px;flex:none}
+.qty button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700}
+.qty span{min-width:24px;text-align:center;font-weight:700}
+.sum{display:flex;justify-content:space-between;font-weight:700;font-size:18px;margin:8px 0 14px}
+.track{display:flex;margin:14px 0 4px}
+.track div{flex:1;text-align:center;font-size:11px;font-weight:600;color:var(--mute);position:relative;padding-top:22px}
+.track div::before{content:"";position:absolute;top:4px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--line);z-index:1}
+.track div::after{content:"";position:absolute;top:10px;left:-50%;width:100%;height:3px;background:var(--line)}
+.track div:first-child::after{display:none}
+.track .on{color:var(--ink)}
+.track .on::before,.track .on::after{background:#3a3845}
+.seg{display:flex;gap:8px;margin-bottom:14px}
+.seg button{flex:1;padding:0 6px;border:0;background:#f2f2f2;border-radius:999px;min-height:44px;font-weight:600;font-size:14px;color:var(--ink);white-space:nowrap}
+.seg button[aria-pressed=true]{background:#3a3845;color:#fff}
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.25);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;z-index:20}
+.sheet{background:#fff;width:100%;max-height:92%;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px 18px 24px}
+.sheet h3{font-size:24px;margin-bottom:6px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.opt{border:1px solid #e4e4e4;background:#fff;border-radius:14px;min-height:50px;font-weight:600;padding:8px 12px;text-align:start}
+.opt small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.opt[aria-pressed=true]{border-color:#3a3845;background:#3a3845;color:#fff}
+.opt[aria-pressed=true] small{color:#ddd}
+.opts.one{grid-template-columns:minmax(0,1fr)}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:#3a3845}
+.toast{position:absolute;left:16px;right:16px;bottom:84px;background:#111;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;z-index:30;font-size:15px;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}.meter i{transition:none}}
+.auth{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.auth .top{padding:34px 22px 30px}
+.auth .top h2{font-size:34px}
+.logo{font-weight:900;font-size:22px;letter-spacing:-.03em;margin-bottom:22px}
+.notif{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.empty{text-align:center;color:var(--mute);padding:30px 12px}
+.empty svg{width:48px;height:48px;color:#bbb;stroke-width:1.3}
+.photo-drop{border:2px dashed var(--line);border-radius:14px;min-height:110px;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:14px;cursor:pointer;overflow:hidden}
+.photo-drop img{width:100%;max-height:180px;object-fit:cover}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px;text-align:start;display:flex;flex-direction:column;gap:6px;min-height:118px}
+.tile .h{display:flex;justify-content:space-between;align-items:center}
+.tile .h svg{width:24px;height:24px;stroke-width:1.5}
+.tile b{font-size:14px}
+.tile .st{font-size:13px;color:var(--mute);line-height:1.3}
+.tile.done{background:var(--card)}
+.brk{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:14px}
+.brk .bar{height:8px;border-radius:4px;background:#ededed;overflow:hidden}
+.brk .bar i{display:block;height:100%;background:#3a3845;border-radius:4px}
+.opt-item{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:8px}
+.opt-item.locked{border-color:#1f7a45;box-shadow:inset 0 0 0 1px #1f7a45}
+.opt-item.alt{opacity:.6}
+.opt-item .thumb{width:48px;height:48px}
+.lockb{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;flex:none}
+.lockb svg{width:18px;height:18px}
+.lockb{color:#b5b5b5}
+.lockb svg{width:20px;height:20px;stroke-width:2.4}
+.lockb[aria-pressed=true]{background:#1f7a45;color:#fff;border-color:#1f7a45}
+.ghostx{border:0;background:none;color:var(--mute);width:32px;height:40px;display:grid;place-items:center;flex:none}
+.ghostx svg{width:18px;height:18px}
+.catsec{margin-bottom:18px}
+.catsec .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.catsec .hd svg{width:22px;height:22px}
+.catsec .hd b{flex:1;font-size:16px}
+.cmp{width:100%;border-collapse:collapse;font-size:14px}
+.cmp th,.cmp td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.cmp td.n{text-align:end;white-space:nowrap}
+.sticky{position:sticky;bottom:-24px;background:linear-gradient(transparent,#fff 30%);padding:18px 0 4px;margin-top:8px}
+.locrow{display:flex;gap:10px;align-items:flex-start}
+.locrow svg{width:22px;height:22px;flex:none;margin-top:2px}
+.link.mute{color:#8a8a8a;font-weight:500;text-decoration:none}
+.lg{border-radius:50%;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;flex:none;overflow:hidden;text-align:center;line-height:1}
+.lg small{letter-spacing:.16em;text-transform:uppercase;margin-top:4px;font-family:Inter,sans-serif;font-weight:600;opacity:.85}
+.brand{border:0;background:none;padding:0;width:84px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;text-align:center;line-height:1.2}
+.otp{font-size:32px;letter-spacing:.5em;text-align:center;font-weight:700;padding-left:.5em!important}
+.phonebox{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.phonebox span{display:grid;place-items:center;padding:0 14px;background:var(--soft);font-weight:600;border-right:1px solid var(--line)}
+.phonebox input{border:0!important;border-radius:0!important;flex:1;font-size:20px!important;letter-spacing:.04em}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.big{font-weight:900;letter-spacing:-.045em;line-height:.95}
+.prog{display:flex;align-items:baseline;gap:8px;margin:4px 0 8px}
+.prog .big{font-size:56px}
+.segbar{display:flex;gap:3px;margin-bottom:14px}
+.segbar i{flex:1;height:6px;border-radius:3px}
+.chk{width:26px;height:26px;border-radius:50%;border:2px solid #bbb;flex:none;display:grid;place-items:center;background:#fff}
+.chk.on{background:var(--c);border-color:var(--c);color:#fff}
+.nic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
+.nic svg{width:20px;height:20px;stroke-width:1.6}
+.chk.on svg{width:14px;height:14px;stroke-width:3}
+.chk.half{border-color:var(--c);background:linear-gradient(90deg,var(--c) 50%,#fff 50%)}
+.nrow{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:start;padding:12px 0;min-height:56px}
+.nrow b{font-size:16px;display:block}
+.nitem{border-bottom:1px solid #eee}
+.nbody{padding:0 0 14px 0}
+.need{border-radius:14px;padding:12px;margin-bottom:12px;border:1px solid var(--line);border-left-width:5px}
+.need .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.need .hd b{flex:1;font-size:16px}
+.need .opt-item{margin-bottom:6px}
+.need .opt-item:last-child{margin-bottom:0}
+.sdots{display:flex;gap:4px;margin-top:10px}
+.sdots i{flex:1;height:6px;border-radius:3px}
+.addchips{display:flex;gap:8px;flex-wrap:wrap}
+.done{position:absolute;inset:0;background:#fff;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;gap:10px}
+.done svg{width:132px;height:132px;stroke-width:3}
+.done .ring{stroke:#1f9d55;stroke-dasharray:290;stroke-dashoffset:290;animation:draw .7s ease-out forwards}
+.done .tick{stroke:#1f9d55;stroke-width:5;stroke-dasharray:70;stroke-dashoffset:70;animation:draw .45s .55s ease-out forwards}
+.done .halo{fill:#e3f6ea;stroke:none;transform-origin:50% 50%;animation:pop .6s ease-out}
+.done .burst i{position:absolute;width:10px;height:10px;border-radius:50%;background:#1f9d55;opacity:0;animation:burst .9s .5s ease-out forwards}
+.done h2{font-size:32px;margin-top:6px}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+@keyframes burst{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}}
+@media(prefers-reduced-motion:reduce){.done .ring,.done .tick{animation:none;stroke-dashoffset:0}.done .halo,.done .burst i{animation:none}}
+.addchips button{border:1px dashed #bbb;background:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;min-height:40px}
+
+.phonebox,.otp{direction:ltr}
+.evrow{position:relative;margin-bottom:12px;border-radius:18px;overflow:hidden}
+.evrow .card{margin:0}
+.evact{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center}
+.done-side{inset-inline-start:0;background:#1f7a45;justify-content:flex-start}
+.del-side{inset-inline-end:0;background:#b3413c;justify-content:flex-end}
+.evact button{border:0;background:none;color:#fff;font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:96px;height:100%}
+.evact svg{width:22px;height:22px;stroke-width:2.2}
+.evfront{position:relative;transition:transform .25s ease;touch-action:pan-y;background:#fff;border-radius:18px;user-select:none;-webkit-user-select:none}
+.evrow.hint .evfront{animation:nudge 2.2s .6s ease-in-out}
+@keyframes nudge{0%,100%{transform:none}22%{transform:translateX(-72px)}42%{transform:none}64%{transform:translateX(72px)}84%{transform:none}}
+@media(prefers-reduced-motion:reduce){.evrow.hint .evfront{animation:none}}
+.sheet .sumb{margin-top:8px}
+.hrow{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.hbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:rgba(255,255,255,.88);border-radius:999px;padding:0 14px;min-height:36px;font-weight:600;font-size:14px}
+.hbtn svg{width:18px;height:18px}
+.av{width:30px;height:30px;border-radius:50%;background:#fff;display:inline-grid;place-items:center;font-size:13px;font-weight:700;margin-inline-end:-8px;box-shadow:0 0 0 2px rgba(255,255,255,.9);flex:none}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px}
+.sw{height:56px;border-radius:16px;border:1px solid #e2e2e2}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 5px #3a3845}
+.aplogo{width:20px;height:20px}
+.apay{background:#000}
+.cmpck{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:600;color:#555;cursor:pointer}
+.cmpck input{width:20px;height:20px;accent-color:#3a3845}
+.ogrp{border-radius:20px;padding:4px 10px 10px;margin-bottom:14px}
+.ogh{display:flex;width:100%;border:0;background:none;text-align:start;align-items:center;gap:10px;padding:8px 4px 10px;min-height:52px}
+.ogh b{font-size:18px;display:block}
+.ogh svg{width:22px;height:22px;flex:none}
+.ogrp .card{margin-bottom:8px}
+.sumit[role=button]{cursor:pointer}
+.frozen .cmpck{display:none}
+label.btn svg{width:20px;height:20px;flex:none}
+.frozen .qty button,.frozen .lockb,.frozen .ghostx,.frozen .addchips,.frozen .sec,.frozen [data-a=pkg],.frozen .nbody [data-a=browsefor],.frozen .nitem:has(.chk:not(.on):not(.half)){display:none}
+.pkc{width:230px;border:0;border-radius:20px;padding:14px;text-align:start;display:flex;flex-direction:column;gap:6px}
+.pkc b{font-size:18px;line-height:1.2}
+.pklogos{display:flex;padding-inline-start:2px}
+.pklogos .lg{margin-inline-end:-8px;box-shadow:0 0 0 2px #fff}
+.sumb{border-radius:22px;padding:18px 16px;margin-bottom:18px}
+.sumrow{display:flex;gap:8px;align-items:center;font-size:15px;margin-top:6px}
+.sumrow svg{width:18px;height:18px;flex:none}
+.sumgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.sumit{background:#fff;border-radius:16px;padding:8px 10px 10px}
+.sumit b{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px}
+.sumim{height:96px;border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.sumim img{width:100%;height:100%;object-fit:cover}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:4px}
+.hx{font-size:42px;font-weight:900;letter-spacing:-.045em;line-height:1;margin:6px 0 6px}
+.bignums{display:flex;gap:10px;margin:18px 0 12px}
+.bignums>div{flex:1;background:#f4f4f4;border-radius:20px;padding:14px 14px 12px}
+.bignums .big{font-size:64px;display:block}
+.bignums b{font-size:15px}
+[dir=rtl] .eyebrow,[dir=rtl] .hx{letter-spacing:0;line-height:1.25}
+.langbtn{position:absolute;top:22px;inset-inline-end:20px;border:0;background:rgba(255,255,255,.9);border-radius:999px;padding:0 16px;min-height:38px;font-weight:600;font-size:14px}
+[dir=rtl] body{line-height:1.6}
+[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3,[dir=rtl] .logo{letter-spacing:0;line-height:1.3}
+[dir=rtl] .search input{padding:0 44px 0 16px}
+[dir=rtl] .search>svg{left:auto;right:14px}
+[dir=rtl] .save{right:auto;left:8px}
+[dir=rtl] .dot{right:auto;left:4px}
+[dir=rtl] .tabs .dot{right:auto;left:calc(50% - 22px)}
+[dir=rtl] .track div::after{left:auto;right:-50%}
+[dir=rtl] .need{border-left-width:1px;border-right-width:5px}
+[dir=rtl] .chk.half{background:linear-gradient(270deg,var(--c) 50%,#fff 50%)}
+[dir=rtl] .icon-btn.bk svg{transform:scaleX(-1)}
+[dir=rtl] .tabs button{font-size:11.5px}
+[dir=rtl] .datetile small{font-size:11px}
+</style>
+<style>html,body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}body{padding-top:env(safe-area-inset-top)}</style></head>
+<body>
+<div class="stage">
+  <aside class="guide">
+    <h1>Umnak</h1>
+    <p>A working prototype of the Umnak event planner: one app for customers planning an occasion and for the service providers who supply it.</p>
+    <div class="demo"><b>Customer demo</b>Phone 0500000001, the code shows on screen</div>
+    <div class="demo"><b>Provider demo (Sukkar Bakery)</b>Phone 0550000001, the code shows on screen</div>
+    <p>Plan an event, compare and lock options, order the chosen ones, then log in as the provider to accept the order.</p>
+    <small>Shops, products and phone numbers are sample data. Everything you add is saved in this browser only. <button class="link" id="resetAll" type="button">Reset demo data</button></small>
+  </aside>
+  <div class="phone" id="app" aria-live="polite"></div>
+</div>
+<script>
+{
+const KEY='umnak_v6';
+let LANG=(()=>{try{return localStorage.getItem('umnak_lang')||'en'}catch(e){return 'en'}})();
+const DICT={"Umnak": "يمناك", "UMNAK": "يمناك", "A working prototype of the Umnak event planner: one app for customers planning an occasion and for the service providers who supply it.": "نموذج أولي لتطبيق يمناك لتخطيط المناسبات: تطبيق واحد لمن يخطط لمناسبته ولمقدمي الخدمات.", "Customer demo": "تجربة العميل", "Provider demo (Sukkar Bakery)": "تجربة مقدم الخدمة (مخبز سكّر)", "Phone 0500000001, the code shows on screen": "الجوال 0500000001، والرمز يظهر على الشاشة", "Phone 0550000001, the code shows on screen": "الجوال 0550000001، والرمز يظهر على الشاشة", "Plan an event, compare and lock options, order the chosen ones, then log in as the provider to accept the order.": "خطّط لمناسبة، وقارن بين الخيارات وثبّت ما يناسبك، ثم اطلب، وبعدها سجّل الدخول بصفتك مقدم خدمة لقبول الطلب.", "Shops, products and phone numbers are sample data. Everything you add is saved in this browser only.": "المتاجر والمنتجات وأرقام الجوال بيانات تجريبية، وكل ما تضيفه يُحفظ في هذا المتصفح فقط.", "Reset demo data": "إعادة ضبط البيانات التجريبية", "Venues": "الأماكن", "Catering": "الأكل والضيافة", "Cakes & sweets": "الكيك والحلويات", "Flowers": "الورد", "Decoration": "الديكور", "Coffee & tea": "القهوة والشاي", "Photography": "التصوير", "Staff & hosting": "طاقم الضيافة", "Venue": "المكان", "Food": "الأكل", "Cake & sweets": "الكيك والحلا", "Photos": "التصوير", "Staff": "الطاقم", "Wedding": "زواج", "Birthday": "عيد ميلاد", "Graduation": "تخرج", "Eid gathering": "لمة العيد", "New baby": "مولود جديد", "Engagement": "خطوبة", "Anniversary": "ذكرى زواج", "Other": "أخرى", "Placed": "تم الطلب", "Accepted": "مقبول", "Preparing": "قيد التجهيز", "Ready": "جاهز", "Delivered": "تم التوصيل", "Rejected": "مرفوض", "To add": "للإضافة", "Comparing": "قيد المقارنة", "To confirm": "للتأكيد", "Locked": "مثبّت", "Ordered": "تم الطلب", "Sukkar Bakery": "مخبز سكّر", "Rose Petals": "بتلات الورد", "Majlis Halls": "قاعات المجلس", "Dallah Coffee": "قهوة دلّة", "Lamsa Decor": "لمسة ديكور", "Sufra Catering": "سفرة للضيافة", "Lens Studio": "استوديو لنز", "Layali Ballroom": "قاعة ليالي", "Bloom House": "بيت بلوم", "Halawa Sweets": "حلاوة للحلويات", "Snap Moments": "سناب للتصوير", "Najd Kitchen": "مطبخ نجد", "Diyafa Hospitality": "ضيافة للخدمات", "Host & Co": "هوست آند كو", "Tamr House": "بيت التمر", "Crumbs": "كرمبز", "Velvet Cake Studio": "فيلفت للكيك", "Arch Florals": "آرتش للورود", "Peony Atelier": "بيوني أتيليه", "Brew Cart": "عربة برو", "Party Box": "بارتي بوكس", "Bite Size": "بايت سايز", "Sabbab": "صبّاب", "Sparkle Clean": "سباركل للتنظيف", "Mawid Events": "موعد للفعاليات", "Qasr Al Nada": "قصر الندى", "Ritaj Hall": "قاعة رتاج", "Dar Al Fakhama": "دار الفخامة", "Nakheel Chalet": "شاليه النخيل", "Sanam Chalet": "شاليه سنام", "Rimal Resort": "منتجع رمال", "Zahra Pool Chalet": "شاليه زهرة بالمسبح", "Wadi Villa": "فيلا الوادي", "Majlis Hall, evening": "قاعة المجلس، فترة مسائية", "Separate men's and women's sections, sound system and parking. 6 pm to midnight. Price per person, dinner setup included.": "قسم للرجال وآخر للنساء، مع نظام صوتي ومواقف. من الساعة 6 مساءً إلى منتصف الليل. السعر للشخص ويشمل تجهيز العشاء.", "Ballroom with stage, bridal suite and valet parking. Price per person.": "قاعة احتفالات مع منصة وجناح للعروس وخدمة صف السيارات. السعر للشخص.", "Qasr Al Nada, grand hall": "قصر الندى، القاعة الكبرى", "Chandeliers, kosha stage and a separate family majlis. Price per person.": "ثريات وكوشة ومجلس عائلي مستقل. السعر للشخص.", "Smaller hall for engagements and graduations. Price per person.": "قاعة متوسطة الحجم لحفلات الخطوبة والتخرج. السعر للشخص.", "Dar Al Fakhama, royal hall": "دار الفخامة، القاعة الملكية", "Five-star hall with full hospitality team and bridal suite. Price per person.": "قاعة خمس نجوم مع فريق ضيافة كامل وجناح للعروس. السعر للشخص.", "Nakheel Chalet, day use": "شاليه النخيل، فترة نهارية", "Garden chalet with majlis and BBQ area, 10 am to 10 pm.": "شاليه بحديقة ومجلس ومنطقة شواء، من الساعة 10 صباحًا إلى 10 مساءً.", "Indoor majlis, outdoor seating and a small pool.": "مجلس داخلي وجلسة خارجية ومسبح صغير.", "Rimal Resort chalet": "شاليه منتجع رمال", "Desert-view resort chalet with lighting and sound system.": "شاليه بإطلالة على البر مع إضاءة ونظام صوت.", "Heated pool, lawn and separate ladies' section.": "مسبح مدفأ ومسطح أخضر وقسم خاص للنساء.", "Wadi Villa, full day": "فيلا الوادي، يوم كامل", "Private villa with garden, indoor hall and kitchen, 24 hours.": "فيلا خاصة بحديقة وصالة داخلية ومطبخ، لمدة 24 ساعة.", "Two-tier celebration cake": "كيكة احتفال طابقين", "Vanilla and pistachio sponge, saffron cream, gold leaf. Serves 40. Custom message included.": "كيك بالفانيلا والفستق مع كريمة الزعفران وورق الذهب. تكفي 40 شخصًا، وتشمل عبارة حسب الطلب.", "Date maamoul box (60 pcs)": "علبة معمول بالتمر (60 قطعة)", "Hand-pressed maamoul with Sukkari date filling, packed in a gift box.": "معمول يدوي بحشوة تمر السكري، مغلّف في علبة هدايا.", "Graduation cupcakes (24)": "كب كيك التخرج (24 قطعة)", "Chocolate cupcakes with cap toppers and your school colours.": "كب كيك شوكولاتة بزينة قبعة التخرج وبألوان جامعتك.", "Kunafa tray (serves 30)": "صينية كنافة (تكفي 30 شخصًا)", "Fresh cheese kunafa with pistachio, delivered warm.": "كنافة بالجبن الطازج والفستق، تُسلَّم ساخنة.", "Graduation cake, single tier": "كيكة تخرج، طابق واحد", "Red velvet with a fondant cap and scroll. Serves 25.": "كيك ريد فيلفت مع قبعة تخرج وشهادة من الفوندان. تكفي 25 شخصًا.", "Table centerpiece, roses": "تنسيق طاولة، ورد جوري", "Blush roses and eucalyptus in a low brass bowl. Price per table.": "ورد وردي فاتح مع أوكالبتوس في وعاء نحاسي. السعر لكل طاولة.", "Entrance flower arch": "قوس ورد للمدخل", "Full arch of roses, baby's breath and greenery, set up on site.": "قوس كامل من الورد والجبسوفيلا والأغصان الخضراء، يُركَّب في الموقع.", "Table centerpiece, white tulips": "تنسيق طاولة، توليب أبيض", "White tulips and ruscus in a glass cylinder. Price per table.": "توليب أبيض مع أغصان خضراء في فازة زجاج. السعر لكل طاولة.", "Bridal bouquet": "مسكة العروس", "Peonies and garden roses, hand-tied with silk ribbon.": "فاوانيا وورد حدائق، مربوطة بشريطة حرير.", "Arabic coffee and tea service": "خدمة القهوة العربية والشاي", "Two servers, dallah coffee, mint tea, dates. Up to 100 guests, 4 hours.": "مقدّما قهوة، مع قهوة عربية بالدلة وشاي بالنعناع وتمر. حتى 100 ضيف، لمدة 4 ساعات.", "Specialty coffee cart": "عربة قهوة مختصة", "Barista cart with V60, cold brew and flat whites for 100 guests.": "عربة باريستا تقدم V60 وكولد برو وفلات وايت لـ 100 ضيف.", "Balloon wall and backdrop": "جدار بالونات وخلفية", "3 m backdrop with balloon garland, name sign and lighting.": "خلفية 3 متر مع قوس بالونات ولوحة بالاسم وإضاءة.", "Kids party theme kit": "مجموعة حفلة أطفال", "Plates, banners, balloons and table cover in your chosen theme.": "أطباق ولافتات وبالونات ومفرش طاولة بالطابع الذي تختاره.", "Buffet dinner": "عشاء بوفيه", "Kabsa, grills, salads, three desserts. Minimum 30 guests.": "كبسة ومشويات وسلطات وثلاثة أصناف من الحلويات. الحد الأدنى 30 ضيفًا.", "Canape platter (50 pcs)": "طبق مقبلات (50 قطعة)", "Mini sandwiches, sambousa and fatayer, delivered fresh.": "شطائر صغيرة وسمبوسة وفطائر، تُسلَّم طازجة.", "Najdi lunch": "غداء نجدي", "Jareesh, margoog, kabsa and salads, served hot.": "جريش ومرقوق وكبسة وسلطات، تُقدَّم ساخنة.", "Event photography, 4 hours": "تصوير مناسبة، 4 ساعات", "One photographer, 300 edited photos delivered in 7 days.": "مصوّرة واحدة، و300 صورة معدّلة تُسلَّم خلال 7 أيام.", "Photo and short film, 6 hours": "تصوير وفيلم قصير، 6 ساعات", "Photographer and videographer, highlight film in 14 days.": "مصوّرة فوتوغرافية ومصوّرة فيديو، مع فيلم مختصر خلال 14 يومًا.", "Waiter, 5 hours (per person)": "مقدّم ضيافة، 5 ساعات (للشخص)", "Uniformed waiter for serving food and drinks. Book one for every 15 to 20 guests.": "مقدّم ضيافة بزي رسمي لتقديم الطعام والمشروبات. يُنصح بواحد لكل 15 إلى 20 ضيفًا.", "Coffee server, 5 hours": "مقدّم قهوة، 5 ساعات", "Traditional coffee and dates service in thobe or abaya, per person.": "تقديم القهوة والتمر بالطريقة التقليدية بالثوب أو العباءة، السعر للشخص.", "Cleaning crew of 3, after the event": "فريق تنظيف من 3، بعد المناسبة", "Three cleaners for setup help and full clean-up afterwards.": "ثلاثة عمّال للمساعدة في التجهيز والتنظيف الكامل بعد المناسبة.", "Hostess, 5 hours (per person)": "مستقبِلة ضيوف، 5 ساعات (للشخص)", "Welcomes guests, manages seating and gifts. Bilingual Arabic and English.": "تستقبل الضيوف وتنظّم الجلوس والهدايا، وتتحدث العربية والإنجليزية.", "Event coordinator, full day": "منسقة مناسبات، يوم كامل", "Runs the day: vendors, timings and setup, so you can enjoy your event.": "تدير يوم المناسبة كاملًا: المزوّدين والمواعيد والتجهيز، لتستمتع بمناسبتك.", "Sara's graduation": "تخرج سارة", "Theme: navy and gold. Sara wants a photo corner.": "الطابع: كحلي وذهبي. ترغب سارة في ركن للتصوير.", "Eid family lunch": "غداء العيد مع العائلة", "Home": "المنزل", "King Abdulaziz Rd, Al Malqa, Riyadh": "طريق الملك عبدالعزيز، الملقا، الرياض", "Olaya St, Riyadh": "شارع العليا، الرياض", "Mum's house": "منزل الوالدة", "Prince Turki St, Al Nakheel, Riyadh": "شارع الأمير تركي، النخيل، الرياض", "Shatha Alosaimi": "شذى العصيمي", "Shatha": "شذى", "Reem Alharbi": "ريم الحربي", "Reem": "ريم", "Dallah Coffee started preparing your order.": "قهوة دلّة بدأت تجهز طلبك.", "Your Rose Petals order was delivered.": "وصل طلبك من بتلات الورد.", "Could not save in this browser (storage full).": "تعذّر الحفظ في هذا المتصفح (مساحة التخزين ممتلئة).", "Not added yet": "لم تتم الإضافة بعد", "Hall not chosen yet": "لم يتم اختيار القاعة بعد", "Hall to be confirmed": "القاعة بانتظار التأكيد", "Remove from saved": "إزالة من المحفوظات", "Save": "حفظ", "Back": "رجوع", "Saved": "المحفوظات", "Notifications": "الإشعارات", "Orders": "الطلبات", "Products": "المنتجات", "Account": "حسابي", "My events": "مناسباتي", "Let's get you in": "تسجيل الدخول", "Enter your mobile number. We'll text you a code.": "أدخل رقم جوالك وسنرسل لك رمز التحقق.", "Mobile number": "رقم الجوال", "Continue": "متابعة", "New to Umnak? Just enter your number. We'll set up your account after the code.": "مستخدم جديد؟ أدخل رقمك فقط، وسننشئ حسابك بعد التحقق من الرمز.", "Try the demo": "تجربة النسخة التجريبية", "Sample accounts for both sides of the app.": "حسابات تجريبية لطرفي التطبيق.", "Customer": "عميل", "Provider (Sukkar)": "مقدم خدمة (سكّر)", "Enter the code": "إدخال الرمز", "4-digit code": "رمز من 4 أرقام", "Verify": "تحقق", "Send a new code": "إرسال رمز جديد", "In the real app this arrives by SMS.": "في التطبيق الفعلي يصلك الرمز برسالة نصية.", "Welcome to Umnak": "مرحبًا بك في يمناك", "A few details and you are in": "بعض البيانات لإكمال التسجيل", "I'm planning events": "أخطط لمناسبات", "I'm a provider": "أنا مقدم خدمة", "Business name": "اسم النشاط", "Your name": "اسمك", "Maroof number": "رقم معروف", "10 digits": "10 أرقام", "Category": "التصنيف", "Email (optional)": "البريد الإلكتروني (اختياري)", "Start": "بدء", "Your Maroof record is checked before your shop goes live. In this prototype any 10-digit number is accepted.": "يتم التحقق من سجلك في معروف قبل تفعيل متجرك. في هذا النموذج يُقبل أي رقم من 10 خانات.", "/ person": "/ للشخص", "/ guest": "/ للضيف", "Halls": "القاعات", "Chalets": "الشاليهات", "Pick services to shortlist for this event": "اختيار خدمات لإضافتها خيارات لهذه المناسبة", "What are you celebrating?": "ما مناسبتك القادمة؟", "Search cakes, halls, flowers...": "البحث عن كيك، قاعات، ورد...", "Search services": "البحث في الخدمات", "Categories": "التصنيفات", "Your next event": "مناسبتك القادمة", "All events": "كل المناسبات", "+ Create new event": "+ مناسبة جديدة", "Popular brands": "العلامات المشهورة", "View all": "عرض الكل", "See all": "عرض الكل", "Brands": "العلامات", "All": "الكل", "Sort": "الترتيب", "Most popular": "الأكثر طلبًا", "Top rated": "الأعلى تقييمًا", "Price: low to high": "السعر: من الأقل", "Price: high to low": "السعر: من الأعلى", "Nothing matches. Try another word.": "لا توجد نتائج مطابقة، يرجى تجربة كلمة أخرى.", "Places and services you liked": "أماكن وخدمات عجبتك", "Tap the bookmark on any service to keep it here.": "اضغط على علامة الحفظ في أي خدمة لتظهر هنا.", "Chalet": "شاليه", "Hall": "قاعة", "Guests": "الضيوف", "Quantity": "الكمية", "Less": "أقل", "More": "أكثر", "Add to event": "إضافة إلى مناسبة", "+ Create an event and add this": "+ إنشاء مناسبة وإضافة هذه الخدمة", "Compare with": "مقارنة مع", "Today": "اليوم", "today": "اليوم", "Past": "السابقة", "past": "انتهت", "Empty": "فارغة", "No budget set": "بدون ميزانية", "Budget used": "المستخدم من الميزانية", "Each event is its own workspace and cart": "كل مناسبة لها مساحة تخطيط وسلة خاصة فيها", "No events yet. Tap “Create new event” to start planning.": "لا توجد مناسبات بعد. اضغط “مناسبة جديدة” لبدء التخطيط.", "Plan": "الخطة", "Details": "التفاصيل", "decided": "جاهز", "Open in Maps": "فتح في الخرائط", "Tap to add": "اضغط للإضافة", "+ Add": "+ إضافة", "Unlock": "إلغاء التثبيت", "Lock this choice": "تثبيت هذا الخيار", "Remove": "حذف", "+ Another option": "+ خيار آخر", "Event name": "اسم المناسبة", "Type": "النوع", "Date": "التاريخ", "Guests (optional)": "عدد الضيوف (اختياري)", "Budget, SAR (optional)": "الميزانية بالريال (اختياري)", "No budget": "بدون ميزانية", "Location": "الموقع", "Notes": "ملاحظات", "Theme, colours, things to remember": "الطابع، الألوان، ملاحظات مهمة", "Save changes": "حفظ التغييرات", "Delete event": "حذف المناسبة", "A hall": "قاعة", "Book one on Umnak": "الحجز عبر يمناك", "A home or address": "منزل أو عنوان", "Yours or someone's": "منزلك أو منزل شخص آخر", "Shortlist halls in this event and lock one. The locked hall becomes the location.": "أضف قاعات كخيارات في المناسبة ثم ثبّت إحداها، وستصبح القاعة المثبّتة موقع المناسبة.", "+ New address": "+ عنوان جديد", "Use my current location": "استخدام موقعي الحالي", "Name this place": "اسم المكان", "Home, Mum's house...": "المنزل، منزل الوالدة...", "Address": "العنوان", "Street, district, city": "الشارع، الحي، المدينة", "Save to my addresses": "حفظ في عناويني", "Enter the address, or pick a saved one.": "يرجى إدخال العنوان أو اختيار عنوان محفوظ.", "Payment": "الدفع", "Deliver to": "التوصيل إلى", "Pay with": "طريقة الدفع", "New bank card": "بطاقة جديدة", "CVV": "رمز CVV", "Total": "الإجمالي", "Only the last four card digits are kept. This prototype takes no real payment.": "نحتفظ بآخر أربعة أرقام من البطاقة فقط. هذا نموذج تجريبي ولا يتم فيه أي دفع فعلي.", "Card holder name": "اسم حامل البطاقة", "Card number": "رقم البطاقة", "16 digits": "16 رقم", "Expiry (MM/YY)": "تاريخ الانتهاء (شهر/سنة)", "Track every order from placed to delivered": "تتبّع كل طلب من إرساله إلى توصيله", "The provider could not take this order. Card payments are refunded.": "تعذّر على مقدم الخدمة قبول الطلب، وسيُعاد المبلغ إلى وسيلة الدفع.", "No orders yet. Order from inside an event.": "لا توجد طلبات بعد. يمكنك الطلب من داخل المناسبة.", "You're all caught up.": "لا توجد إشعارات جديدة.", "Full name": "الاسم الكامل", "Phone number": "رقم الجوال", "Saved addresses": "العناوين المحفوظة", "Addresses you add to events are saved here.": "تُحفظ هنا العناوين التي تضيفها إلى مناسباتك.", "Payment cards": "بطاقات الدفع", "+ Add card": "+ إضافة بطاقة", "No saved cards.": "لا توجد بطاقات محفوظة.", "Log out": "تسجيل الخروج", "New": "جديدة", "In progress": "قيد التنفيذ", "Done": "تم", "Start preparing": "بدء التجهيز", "Mark ready": "جاهز", "Mark delivered": "تم التوصيل", "Paid by card": "مدفوع بالبطاقة", "Accept": "قبول", "Reject": "رفض", "No orders here.": "لا توجد طلبات هنا.", "My products": "منتجاتي", "+ Add product": "+ إضافة منتج", "Edit": "تعديل", "No products yet.": "لا توجد منتجات بعد.", "Edit product": "تعديل المنتج", "Add product": "إضافة منتج", "Save product": "حفظ المنتج", "Product photo": "صورة المنتج", "Tap to upload a photo": "اضغط لرفع صورة", "(JPG or PNG)": "(JPG أو PNG)", "Product name": "اسم المنتج", "Price (SAR)": "السعر (ر.س)", "Priced per guest": "السعر لكل ضيف", "Description": "الوصف", "Remove product": "حذف المنتج", "Name your event": "اسم المناسبة", "Give this occasion a name you will recognise.": "اختيار اسم يميّز هذه المناسبة.", "For example: Sara's graduation": "مثال: تخرج سارة", "What kind of event?": "نوع المناسبة", "When, and how many?": "التاريخ وعدد الضيوف", "About how many?": "العدد التقريبي", "Where will it be?": "مكان المناسبة", "Budget (optional)": "الميزانية (اختياري)", "Set one and we will tell you when your plan goes over it. Leave it empty to plan without a budget.": "عند تحديد ميزانية سننبهك إذا تجاوزتها خطتك، ويمكنك تركها فارغة للتخطيط دون ميزانية.", "Budget in SAR, optional": "الميزانية بالريال، اختياري", "New event": "مناسبة جديدة", "Cancel": "إلغاء", "Next": "التالي", "Create event": "أنشئ المناسبة", "Compare": "مقارنة", "Lock the one you want. You can lock more than one if you need both.": "ثبّت الخيار المناسب، ويمكنك تثبيت أكثر من خيار عند الحاجة.", "Option": "الخيار", "Rating": "التقييم", "Lowest price": "الأقل سعرًا", "Event created": "تم إنشاء المناسبة", "You're off to a great start. Next, add a venue, food and anything else you need.": "بداية موفقة! الخطوة التالية: إضافة المكان والطعام وكل ما تحتاجه.", "Open my event": "فتح المناسبة", "Add card": "إضافة بطاقة", "Add a card": "إضافة بطاقة", "Save card": "حفظ البطاقة", "Enter the card holder name.": "يرجى إدخال اسم حامل البطاقة.", "Card number should be 15 or 16 digits.": "يجب أن يتكون رقم البطاقة من 15 أو 16 رقمًا.", "Expiry should look like 09/28.": "يجب أن يكون تاريخ الانتهاء بصيغة 09/28.", "This card has expired.": "انتهت صلاحية هذه البطاقة.", "CVV should be 3 or 4 digits.": "يجب أن يتكون رمز CVV من 3 أو 4 أرقام.", "New code sent": "تم إرسال رمز جديد", "Removed from saved": "تمت الإزالة من المحفوظات", "Finding you...": "جارٍ تحديد موقعك...", "Location is not available here. Type the address instead.": "تحديد الموقع غير متاح هنا، يرجى إدخال العنوان.", "Please enter a name.": "يرجى إدخال اسم المناسبة.", "Choose the kind of event.": "يرجى اختيار نوع المناسبة.", "Pick a date from today on.": "يرجى اختيار تاريخ من اليوم فصاعدًا.", "Enter a budget above zero, or choose No budget.": "يرجى إدخال ميزانية أكبر من صفر، أو اختيار بدون ميزانية.", "Unlocked": "تم إلغاء التثبيت", "Removed from event": "تمت الإزالة من المناسبة", "Event deleted": "تم حذف المناسبة", "Product removed": "تم حذف المنتج", "Demo data reset": "تمت إعادة ضبط البيانات", "Enter a Saudi mobile number, like 5X XXX XXXX.": "يرجى إدخال رقم جوال سعودي، مثل 5X XXX XXXX.", "That code is not right. Check the SMS and try again.": "الرمز غير صحيح. يرجى التحقق من الرسالة والمحاولة مرة أخرى.", "Enter your name.": "يرجى إدخال الاسم.", "That email does not look right.": "البريد الإلكتروني غير صحيح.", "Maroof number should be 10 digits.": "يجب أن يتكون رقم معروف من 10 أرقام.", "Welcome to Umnak. Add your first product so customers can find you.": "مرحبًا بك في يمناك. أضف منتجك الأول ليصل إليك العملاء.", "Welcome to Umnak. Tap Create new event to start planning.": "مرحبًا بك في يمناك. اضغط “مناسبة جديدة” لبدء التخطيط.", "Account created": "تم إنشاء حسابك", "Name cannot be empty.": "الاسم مطلوب.", "Enter a valid email.": "يرجى إدخال بريد إلكتروني صحيح.", "Phone should be 10 digits starting with 05.": "يجب أن يتكون رقم الجوال من 10 أرقام ويبدأ بـ 05.", "Another account uses this phone.": "يوجد حساب آخر مسجّل بهذا الرقم.", "Account updated": "تم تحديث الحساب", "Card saved": "تم حفظ البطاقة", "Enter a name.": "يرجى إدخال الاسم.", "Pick a date.": "يرجى اختيار التاريخ.", "Budget should be above zero, or empty.": "يجب أن تكون الميزانية أكبر من صفر، أو تُترك فارغة.", "Event updated": "تم تحديث المناسبة", "Enter the CVV on the back of your card.": "يرجى إدخال رمز CVV الموجود خلف البطاقة.", "Payment successful. Your order has been sent": "تم الدفع بنجاح وإرسال طلبك", "Enter a product name.": "يرجى إدخال اسم المنتج.", "Enter a price above zero.": "يرجى إدخال سعر أكبر من صفر.", "Product has been updated": "تم تحديث المنتج", "Product has been added": "تمت إضافة المنتج", "Language": "اللغة", "lock to confirm": "ثبّته للتأكيد", "English": "English", "Sukkar": "سكّر", "Planners & designers": "منسقين ومصممين", "Planner": "التنسيق والتصميم", "Farah Planning Office": "مكتب فرح للتنسيق", "Noura Designs": "نورة ديزاينز", "Atelier Masa": "أتيليه ماسة", "Tadbeer Events Office": "مكتب تدبير للمناسبات", "Full wedding planning": "تنسيق زواج كامل", "Planning office: venue, vendors, design and the full day run. Includes three meetings and a mood board.": "مكتب تنسيق: المكان والمزوّدون والتصميم وإدارة يوم المناسبة كاملًا. يشمل ثلاثة اجتماعات ولوحة إلهام.", "Party design and styling": "تصميم وتنسيق حفلة", "Independent designer: theme, colours, table styling and backdrop plan, with setup on the day.": "مصممة مستقلة: الطابع والألوان وتنسيق الطاولات وتصميم الخلفية، مع التركيب يوم المناسبة.", "Event concept and photo corner design": "فكرة المناسبة وتصميم ركن التصوير", "Concept, colour palette and a photo corner designed for your event, set up on site.": "فكرة وألوان وركن تصوير مصمم لمناسبتك، يُركَّب في الموقع.", "Day-of coordination team": "فريق تنسيق يوم المناسبة", "Office team of three that runs timings, vendors and guests on the day.": "فريق من ثلاثة أشخاص يدير المواعيد والمزوّدين والضيوف يوم المناسبة.", "Graduation celebration": "حفلة تخرج", "A smaller hall, cupcakes and a cake, roses on the tables, a balloon backdrop and a photographer.": "قاعة صغيرة، كب كيك وكيكة، ورد على الطاولات، خلفية بالونات ومصورة.", "Classic wedding night": "ليلة زواج كلاسيكية", "Grand hall, buffet dinner, a two-tier cake, entrance flower arch, bridal bouquet, photo and film, hostesses and a planning office.": "قاعة كبرى، عشاء بوفيه، كيكة طابقين، قوس ورد للمدخل، مسكة العروس، تصوير وفيلم، مستقبِلات ومكتب تنسيق.", "Eid lunch at home": "غداء العيد في البيت", "Najdi lunch for everyone, maamoul, Arabic coffee service, a coffee server and a cleaning crew after.": "غداء نجدي للكل، معمول، خدمة قهوة عربية، صبّاب قهوة وفريق تنظيف بعدها.", "Birthday at a chalet": "عيد ميلاد في شاليه", "A chalet for the day, party kit, celebration cake, canapes and a party designer.": "شاليه ليوم كامل، طقم حفلة، كيكة احتفال، مقبلات ومصممة حفلات.", "New baby welcome": "استقبال المولود", "Tulip centrepieces, warm kunafa, a specialty coffee cart and a balloon backdrop.": "تنسيقات توليب، كنافة حارة، عربة قهوة مختصة وخلفية بالونات.", "Engagement evening": "ليلة الخطوبة", "A smaller hall, rose centrepieces, a celebration cake, Arabic coffee and a photographer.": "قاعة صغيرة، تنسيقات ورد، كيكة احتفال، قهوة عربية ومصورة.", "Ready packages": "باقات جاهزة", "Everything for one occasion, in one tap": "كل ما تحتاجه مناسبتك في خطوة واحدة", "Package total": "إجمالي الباقة", "Add package to event": "إضافة الباقة إلى المناسبة", "+ Create new event with this package": "+ مناسبة جديدة بهذه الباقة", "+ Create an event with this package": "+ إنشاء مناسبة بهذه الباقة", "Every item is added as a locked choice. You can swap or remove any of them in the event.": "يُضاف كل عنصر كخيار مثبّت، ويمكنك تغييره أو حذفه من المناسبة.", "What do you need?": "احتياجات المناسبة", "Every event is different. Add only what this one needs.": "لكل مناسبة احتياجاتها، فأضف ما تحتاجه هذه المناسبة فقط.", "Other things": "إضافات", "All decided": "كل شي محسوم", "Here is where your planning stands": "ملخص تقدّم التخطيط", "days to go": "يومًا متبقيًا", "Open event plan": "فتح خطة المناسبة", "Let's plan": "لنبدأ التخطيط", "Your first event starts here": "مناسبتك الأولى تبدأ من هنا", "Add what you need, compare options and tick them off.": "أضف احتياجاتك، وقارن بين الخيارات، وأكملها واحدًا تلو الآخر.", "Continue to home": "المتابعة إلى الرئيسية", "Nothing added yet": "لم تتم إضافة شيء بعد", "All set ✓": "تم التنظيم ✓", "Changes are closed": "التعديل مغلق", "Edits and additions close 48 hours before the event. Your plan stays as it is.": "يُغلق التعديل والإضافة قبل المناسبة بـ 48 ساعة، وتبقى خطتك كما هي.", "Changes close 48 hours before the event.": "يُغلق التعديل قبل المناسبة بـ 48 ساعة.", "Pick a date at least 2 days away. Changes close 48 hours before an event.": "يرجى اختيار تاريخ بعد يومين على الأقل، إذ يُغلق التعديل قبل المناسبة بـ 48 ساعة.", "Sent to": "تم الإرسال إلى", "Event planning complete": "اكتمل تنظيم المناسبة", "We sent your order to these providers": "تم إرسال طلبك إلى الأماكن التالية", "Order your chosen items to send them to these providers": "سيتم إرسال طلبك إلى الأماكن التالية بعد الدفع", "Add-ons": "إضافات", "Your order goes to these providers once you pay": "سيتم إرسال طلبك إلى الأماكن التالية بعد الدفع", "Tick 2 to compare": "يرجى اختيار خيارين للمقارنة", "Early delivery available": "التوصيل المبكر متاح", "Early delivery": "توصيل مبكر", "Early delivery fee": "رسوم التوصيل المبكر", "Face ID or Touch ID": "Face ID أو Touch ID", "Pay": "Pay", "Paid with Apple Pay": "مدفوع بـ Apple Pay", "Share": "مشاركة", "Header": "الغلاف", "Shared with you": "مناسبة مشتركة معك", "You can see the plan and the board. Only the organiser can change it.": "يمكنك الاطلاع على الخطة والملخص، والتعديل متاح لصاحب المناسبة فقط.", "Only the organiser can change this event.": "التعديل متاح لصاحب المناسبة فقط.", "Other orders": "طلبات أخرى", "Order": "الطلب", "Share event": "مشاركة المناسبة", "Share this event": "مشاركة المناسبة", "Everyone you add can see the plan and the summary board. Only you can change it.": "يمكن لكل من تضيفه الاطلاع على الخطة ولوحة الملخص، والتعديل متاح لك فقط.", "Copy link": "نسخ الرابط", "People": "الأشخاص", "No one yet.": "لا يوجد أحد بعد.", "Name": "الاسم", "Add person": "إضافة شخص", "Header style": "تنسيق الغلاف", "Pick a colour, or add a photo for inspiration.": "اختيار لون، أو إضافة صورة للإلهام.", "Change photo": "تغيير الصورة", "Add inspiration photo": "إضافة صورة إلهام", "Remove photo": "حذف الصورة", "Link copied": "تم نسخ الرابط", "Enter their name.": "يرجى إدخال الاسم.", "Enter a Saudi mobile number, like 05X XXX XXXX.": "يرجى إدخال رقم جوال سعودي، مثل 05X XXX XXXX.", "Already shared with this number.": "تمت مشاركة المناسبة مع هذا الرقم مسبقًا.", "Header photo added": "تمت إضافة صورة الغلاف", "Sara": "سارة", "Select to compare": "اختيار للمقارنة", "Summary": "الملخص", "Still to decide": "بانتظار القرار", "Back to plan": "العودة إلى الخطة", "Order sent": "تم إرسال الطلب", "Chosen": "تم الاختيار", "Choose this option": "اختيار هذا الخيار", "Undo choice": "إلغاء الاختيار", "Choice removed": "تم إلغاء الاختيار", "tap ✓ to choose": "اضغط ✓ للاختيار", "Choose the one you want. You can choose more than one if you need both.": "يمكنك اختيار الخيار المناسب، أو أكثر من خيار عند الحاجة.", "Shortlist halls in this event and choose one. The chosen hall becomes the location.": "يمكنك إضافة عدة قاعات كخيارات ثم اختيار إحداها لتصبح موقع المناسبة.", "Every item is added as a chosen option. You can swap or remove any of them in the event.": "يُضاف كل عنصر كخيار مختار، ويمكنك تغييره أو حذفه من المناسبة.", "Suggestions for this event": "مقترحات للمناسبة", "Nothing chosen yet. Choose options in the plan and they will appear here.": "لم يتم اختيار أي عنصر بعد، وستظهر هنا الخيارات التي تختارها في الخطة.", "Swipe an event to delete it or complete it": "اسحب المناسبة لحذفها أو إتمامها", "Complete": "إتمام", "Delete": "حذف", "Delete this event?": "حذف هذه المناسبة؟", "This removes the plan and its choices. Orders already placed stay active.": "سيتم حذف الخطة والخيارات المرتبطة بها، وتبقى الطلبات المرسلة سارية.", "Review and confirm": "مراجعة وتأكيد", "Everything here is already ordered.": "تم طلب جميع العناصر.", "Open plan": "فتح الخطة", "Save as draft": "حفظ كمسودة", "Saved as draft. You can finish it any time.": "تم الحفظ كمسودة، ويمكنك إكمالها في أي وقت.", "Draft": "مسودة"};
+const DL={};Object.keys(DICT).forEach(k=>{DL[k.toLowerCase()]=DICT[k]});
+const LOC=()=>LANG==='ar'?'ar-SA-u-ca-gregory-nu-latn':'en-GB';
+const subKeys=()=>[...S.products.map(p=>p.name),...S.users.map(u=>u.name),...S.users.flatMap(u=>(u.addrs||[]).map(a=>a.address))].filter(k=>DICT[k]).sort((a,b)=>b.length-a.length);
+const sub=c=>{let o=c;subKeys().forEach(k=>{if(o.includes(k))o=o.split(k).join(DICT[k])});return o};
+const T=s=>tr(s);
+const OMSG={'accepted your order':'قبِل طلبك','could not accept your order':'تعذّر عليه قبول طلبك','started preparing your order':'بدأ تجهيز طلبك','says your order is ready':'أفاد بأن طلبك جاهز','delivered your order':'سلّم طلبك'};
+const RX=[
+[/^Hi (.+)$/,m=>'مرحبًا '+T(m[1])],
+[/^Add to (.+), (.+)$/,m=>'إضافة إلى '+T(m[1])+'، '+m[2]],
+[/^Add to (.+)$/,m=>'إضافة إلى '+T(m[1])],
+[/^View all (\d+)$/,m=>'عرض الكل '+m[1]],
+[/^(\d+) verified providers$/,m=>m[1]+' مقدم خدمة موثّق'],
+[/^Results for “(.+)”$/,m=>'نتائج “'+m[1]+'”'],
+[/^(\d+) services?$/,m=>m[1]+' خدمة'],
+[/^Maroof (\d+), verified$/,m=>'معروف '+m[1]+'، موثّق'],
+[/^Maroof (\d+)$/,m=>'معروف '+m[1]],
+[/^\((\d+) reviews\)$/,m=>'('+m[1]+' تقييم)'],
+[/^[Uu]p to (\d+) guests$/,m=>'حتى '+m[1]+' ضيف'],
+[/^This venue fits up to (\d+) guests\.$/,m=>'هذا المكان يتسع لـ '+m[1]+' ضيف كحد أقصى.'],
+[/^(\d+) days to go$/,m=>'متبقٍ '+m[1]+' يوم'],
+[/^(\d+) guests$/,m=>m[1]+' ضيف'],
+[/^(\d+) to decide$/,m=>m[1]+' بانتظار القرار'],
+[/^(\d+) chosen$/,m=>m[1]+' تم اختيارها'],
+[/^(\d+) ready to order$/,m=>m[1]+' جاهز للطلب'],
+[/^(.+) planned$/,m=>'الإجمالي المخطط '+m[1]],
+[/^(.+) above budget$/,m=>'تجاوز الميزانية بـ '+m[1]],
+[/^(.+) left of (.+)$/,m=>'المتبقي '+m[1]+' من '+m[2]],
+[/^(\d+) options to compare$/,m=>m[1]+' خيارات للمقارنة'],
+[/^(.+), tap ✓ to choose$/,m=>T(m[1])+'، اضغط ✓ للاختيار'],
+[/^Chosen: (.+?)( \+\d+)?$/,m=>'تم اختيار: '+T(m[1])+(m[2]||'')],
+[/^Fits up to (\d+) guests, you expect (\d+)$/,m=>'يتسع لـ '+m[1]+' ضيف، والعدد المتوقع '+m[2]],
+[/^Compare (\d+)$/,m=>'مقارنة '+m[1]],
+[/^Order (\d+) chosen items?, (.+)$/,m=>'طلب '+m[1]+' من اختياراتك، '+m[2]],
+[/^(\d+) providers?$/,m=>m[1]+' مقدم خدمة'],
+[/^Card ending (\d+)$/,m=>'بطاقة تنتهي بـ '+m[1]],
+[/^Expires (.+)$/,m=>'تنتهي '+m[1]],
+[/^exp (.+)$/,m=>'تنتهي '+m[1]],
+[/^Pay (.+)$/,m=>'الدفع '+m[1]],
+[/^(\d+) places and services$/,m=>m[1]+' مكان وخدمة'],
+[/^(\d+) new$/,m=>m[1]+' جديد'],
+[/^(\d+) in progress$/,m=>m[1]+' قيد التنفيذ'],
+[/^(New|In progress|Done) \((\d+)\)$/,m=>T(m[1])+' ('+m[2]+')'],
+[/^Needed (.+)$/,m=>'مطلوب في '+m[1]],
+[/^Deliver to: (.+)$/,m=>'التوصيل إلى: '+T(m[1])],
+[/^(\d+) listed in (.+)$/,m=>m[1]+' منتج في '+T(m[2])],
+[/^(.+) provider$/,m=>'مقدم خدمة '+T(m[1])],
+[/^Compare (.+)$/,m=>'مقارنة: '+T(m[1])],
+[/^Undo choice (.+)$/,m=>'إلغاء اختيار '+T(m[1])],
+[/^Choose (.+)$/,m=>'اختيار '+T(m[1])],
+[/^(\d+)\/(\d+) ready$/,m=>m[1]+'/'+m[2]+' جاهز'],
+[/^Deliver to (.+)$/,m=>'التوصيل إلى '+T(m[1])],
+[/^Sent to (.+)$/,m=>'تم الإرسال إلى ⁦'+m[1]+'⁩'],
+[/^Demo code: (\d+)$/,m=>'الرمز التجريبي: '+m[1]],
+[/^Added to (.+)\. (\d+) (.+) options to compare\.$/,m=>'تمت الإضافة إلى '+T(m[1])+'. لديك '+m[2]+' خيارات في '+T(m[3])+' للمقارنة.'],
+[/^Added to (.+)$/,m=>'تمت الإضافة إلى '+T(m[1])],
+[/^Note: (.+) above your budget$/,m=>'ملاحظة: تجاوزت الخطة ميزانيتك بـ '+m[1]],
+[/^(.+): your plan is now (.+) above the (.+) budget\.$/,m=>T(m[1])+': تجاوزت الخطة الميزانية ('+m[3]+') بـ '+m[2]+'.'],
+[/^Pinned at (.+)\. Add a street name so providers can find it\.$/,m=>'تم التحديد عند '+m[1]+'. يرجى إضافة اسم الشارع لتسهيل الوصول.'],
+[/^Pinned location \((.+)\)$/,m=>'موقع محدد ('+m[1]+')'],
+[/^Order (.+)\. Customer notified\.$/,m=>'حالة الطلب: '+T(m[1])+'. تم إشعار العميل.'],
+[/^Welcome back, (.+)$/,m=>'مرحبًا بعودتك، '+T(m[1])],
+[/^(.+?) (accepted your order|could not accept your order|started preparing your order|says your order is ready|delivered your order) \((.+)\)\.$/,m=>T(m[1])+' '+OMSG[m[2]]+' ('+sub(m[3])+').'],
+[/^New order from (.+?): (.+)\.$/,m=>'طلب جديد من '+T(m[1])+': '+sub(m[2])+'.'],
+[/^Your (.+) order was sent to (\d+) providers?\.$/,m=>'تم إرسال طلب '+T(m[1])+' إلى '+m[2]+' من مقدمي الخدمة.'],
+[/^Delivered the day before for (.+) extra$/,m=>'يُسلَّم قبل المناسبة بيوم برسوم إضافية '+m[1]],
+[/^These can arrive the day before, on (.+), for an extra fee\.$/,m=>'يمكن تسليم هذه العناصر قبل المناسبة بيوم ('+m[1]+') برسوم إضافية.'],
+[/^Early delivery: (.+)$/,m=>'توصيل مبكر: '+m[1]],
+[/^Shared by (.+)$/,m=>'مشاركة من '+T(m[1])],
+[/^Shared with (\d+)$/,m=>'مشاركة مع '+m[1]],
+[/^Shared with (.+)$/,m=>'تمت المشاركة مع '+T(m[1])],
+[/^(\d+) orders? for this event$/,m=>m[1]+' طلب لهذه المناسبة'],
+[/^(\d+) orders? not linked to an event$/,m=>m[1]+' طلب بدون مناسبة'],
+[/^Colour (\d+)$/,m=>'لون '+m[1]],
+[/^Compare (.+)$/,m=>'قارن '+T(m[1])],
+[/^(.+) shared (.+) with you\.$/,m=>T(m[1])+' شارك معك '+T(m[2])+'.'],
+[/^Confirm and pay, (.+)$/,m=>'تأكيد والدفع، '+m[1]],
+[/^Changes are open until (.+)$/,m=>'التعديل والإضافة متاحان حتى '+m[1]],
+[/^for (\d+) guests$/,m=>'لـ '+m[1]+' ضيف'],
+[/^(.+) package$/,m=>'باقة '+T(m[1])],
+[/^Package added to (.+)$/,m=>'تمت إضافة الباقة إلى '+T(m[1])],
+[/^Suggested for (.+)$/,m=>'مقترحات لمناسبة '+T(m[1])],
+[/^Remove (.+)$/,m=>'حذف '+T(m[1])],
+[/^(\d+) items$/,m=>m[1]+' عنصر'],
+[/^\+ (\d+) more upcoming$/,m=>'+ '+m[1]+' مناسبات قادمة'],
+[/^Ready package: (.+)$/,m=>'باقة جاهزة: '+T(m[1])],
+[/^(\d+) services, added in one tap$/,m=>m[1]+' خدمات تُضاف بخطوة واحدة'],
+[/^\+ (.+)$/,m=>'+ '+T(m[1])],
+[/^(.+) ×(\d+)$/,m=>T(m[1])+' ×'+m[2]]
+];
+function tc(c){
+ if(DICT[c])return DICT[c];const lc=DL[c.toLowerCase()];if(lc)return lc;
+ if(c.includes(' · '))return c.split(' · ').map(p=>p?tr(p):p).join(' · ');
+ if(c.startsWith('· '))return '· '+tr(c.slice(2));
+ for(const [r,f] of RX){const m=c.match(r);if(m)return f(m)}
+ if(/ ·$/.test(c))return tr(c.slice(0,-2))+' ·';
+ return sub(c);
+}
+function tr(s){if(LANG!=='ar'||!s)return s;const m=String(s).match(/^(\s*)([\s\S]*?)(\s*)$/),c=m[2];if(!c||!/[A-Za-z]/.test(c))return s;return m[1]+tc(c)+m[3]}
+const ATTRS=['placeholder','aria-label','alt','title'];
+function trText(n){const p=n.parentElement;if(!p||p.closest('.lg,script,style'))return;const t=tr(n.data);if(t!==n.data)n.data=t}
+function trEl(e){if(e.closest('.lg'))return;ATTRS.forEach(a=>{const v=e.getAttribute(a);if(v){const t=tr(v);if(t!==v)e.setAttribute(a,t)}});if(e.tagName==='INPUT'&&e.value&&DICT[e.value])e.value=DICT[e.value]}
+function trTree(r){if(LANG!=='ar'||!r)return;if(r.nodeType===3)return trText(r);if(r.nodeType!==1)return;if(r.closest('.lg,script,style'))return;trEl(r);r.querySelectorAll('*').forEach(trEl);const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())trText(n)}
+const srch=p=>{const n=user(p.prov).name,c=CATN[p.cat];return [p.name,n,c,DICT[p.name],DICT[n],DICT[c]].filter(Boolean).join(' ').toLowerCase()};
+let GUIDE0=null;
+function applyDir(){const h=document.documentElement;h.lang=LANG;h.dir=LANG==='ar'?'rtl':'ltr';document.title=LANG==='ar'?'يمناك · تخطيط المناسبات':'Umnak event planner';const g=$('.guide');if(g){if(GUIDE0===null)GUIDE0=g.innerHTML;g.innerHTML=GUIDE0;trTree(g)}}
+function setLang(l){LANG=l==='ar'?'ar':'en';try{localStorage.setItem('umnak_lang',LANG)}catch(e){}applyDir();render()}
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sar=n=>Number(n).toLocaleString('en-US')+(LANG==='ar'?' ر.س':' SAR');
+const uid=p=>p+Math.random().toString(36).slice(2,8);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtDate=s=>s?pd(s).toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'';
+const ro=w=>frozen(w)||w.owner!==me().id;
+const myEvents=u=>S.ws.filter(w=>w.owner===u.id||(w.shared||[]).some(p=>p.phone===u.phone));
+const frozen=w=>(pd(w.date)-Date.now())<48*36e5;
+const minus2=s=>{const d=pd(s);d.setDate(d.getDate()-2);return ymd(d)};
+const fmtPhone=p=>{const d=String(p||'').replace(/\D/g,'').replace(/^966/,'').replace(/^0+/,'').slice(0,9);return [d.slice(0,2),d.slice(2,5),d.slice(5,9)].filter(Boolean).join(' ')};
+const daysTo=s=>Math.round((pd(s)-pd(today()))/864e5);
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(LANG==='ar')return m<1?'الآن':m<60?'قبل '+m+' دقيقة':m<1440?'قبل '+Math.round(m/60)+' ساعة':'قبل '+Math.round(m/1440)+' يوم';return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+const mapUrl=l=>l.lat?`https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.address)}`;
+
+const I={
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+ bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+ home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+ events:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ saved:'<path d="M6 3h12v18l-6-4-6 4z"/>',
+ orders:'<path d="M4 7h16v13H4z"/><path d="M4 7l2-3h12l2 3M9 11h6"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+ back:'<path d="m15 5-7 7 7 7"/>',
+ box:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',
+ wa:'<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z"/>',
+ lock:'<path d="m5.5 12.5 4.2 4.2L18.5 7.5"/>',
+ unlock:'<path d="m5.5 12.5 4.2 4.2L18.5 7.5"/>',
+ x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ check:'<path d="m5 12 5 5 9-10"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',up:'<path d="m6 15 6-6 6 6"/>',truck:'<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',palette:'<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1-.9-1.3-.9-2.2 0-.9.7-1.4 1.6-1.4H17a4 4 0 0 0 4-4c0-4.8-4-8.8-9-8.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
+ pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'
+};
+const CI={
+ planners:'<path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M13 8l3 3"/><path d="M18 14l.8 1.7 1.7.8-1.7.8L18 19l-.8-1.7-1.7-.8 1.7-.8z"/>',
+ staff:'<circle cx="12" cy="6" r="3"/><path d="M5 21v-4a7 7 0 0 1 14 0v4"/><path d="M9.5 13.5 12 16l2.5-2.5"/>',
+ halls:'<path d="M4 21V10l8-6 8 6v11"/><path d="M2 21h20M9 21v-6h6v6"/><circle cx="12" cy="10" r="1.5"/>',
+ catering:'<path d="M3 17h18M5 17a7 7 0 0 1 14 0"/><path d="M12 8V6M10 6h4M2 20h20"/>',
+ cakes:'<path d="M5 21V14h14v7M3 21h18"/><path d="M7 14v-4h10v4"/><path d="M12 10V7M12 5c-1 0-1-1.5 0-2.5 1 1 1 2.5 0 2.5z"/><path d="M5 17c2 1 3-1 4.7 0s3 1 4.6 0 3-1 4.7 0"/>',
+ flowers:'<circle cx="12" cy="8" r="2"/><path d="M12 6a2.5 2.5 0 1 1 0-4 2.5 2.5 0 1 1 0 4zM14 8a2.5 2.5 0 1 1 4 0 2.5 2.5 0 1 1-4 0zM12 10a2.5 2.5 0 1 1 0 4 2.5 2.5 0 1 1 0-4zM10 8a2.5 2.5 0 1 1-4 0 2.5 2.5 0 1 1 4 0z"/><path d="M12 14v8M12 19c-2-3-5-3-6-2M12 17c2-2 4-2 5-1"/>',
+ decoration:'<ellipse cx="9" cy="8" rx="4" ry="5"/><ellipse cx="16" cy="10" rx="3.5" ry="4.5"/><path d="M9 13l-1 1.5h2zM16 14.5l-1 1h2zM9 14.5c0 3 2 4 2 7M16 15.5c0 2-2 3-3 6"/>',
+ coffee:'<path d="M7 21h9M8 21l1-9h6l1 9"/><path d="M9 12c0-3 1-5 3-5s3 2 3 5M15 13l4-4v-2M12 7V5M11 5h2"/>',
+ photo:'<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7l2-3h4l2 3"/><circle cx="12" cy="13.5" r="3.5"/>'
+};
+const CATS=[['halls','Venues'],['planners','Planners & designers'],['catering','Catering'],['cakes','Cakes & sweets'],['flowers','Flowers'],['decoration','Decoration'],['coffee','Coffee & tea'],['photo','Photography'],['staff','Staff & hosting']];
+const CATN=Object.fromEntries(CATS);
+const NEED={halls:'Venue',planners:'Planner',catering:'Food',cakes:'Cake & sweets',flowers:'Flowers',decoration:'Decoration',coffee:'Coffee & tea',photo:'Photos',staff:'Staff'};
+const TYPES=['Wedding','Birthday','Graduation','Eid gathering','New baby','Engagement','Anniversary','Other'];
+const STEPS=['pending','accepted','preparing','ready','delivered'];
+const STEPN={pending:'Placed',accepted:'Accepted',preparing:'Preparing',ready:'Ready',delivered:'Delivered',rejected:'Rejected'};
+const TINT={halls:'#ebe8fc',planners:'#fbe3f4',catering:'#fdebd9',cakes:'#fde4ec',flowers:'#e3f4e7',decoration:'#fff3c4',coffee:'#f2e8dd',photo:'#e0eefb',staff:'#dff1ef'};
+const INK={halls:'#4b3fb5',planners:'#9b2f86',catering:'#b5651d',cakes:'#b8326a',flowers:'#2f7d46',decoration:'#8a6700',coffee:'#7a4a2a',photo:'#2463a8',staff:'#1f6f6a'};
+const EVC={Wedding:['#fde4ec','#b8326a'],Birthday:['#fff3c4','#8a6700'],Graduation:['#ebe8fc','#4b3fb5'],'Eid gathering':['#e3f4e7','#2f7d46'],'New baby':['#e0eefb','#2463a8'],Engagement:['#fdebd9','#b5651d'],Anniversary:['#fde4ec','#b8326a'],Other:['#f2f2f2','#555']};
+const evc=w=>w.color?[w.color,(EVC[w.type]||EVC.Other)[1]]:EVC[w.type]||EVC.Other;
+const COVERS=['#fde4ec','#ebe8fc','#e3f4e7','#e0eefb','#fff3c4','#fdebd9','#dff1ef','#f2f2f2'];
+const APPLE='<svg viewBox="0 0 24 24" class="aplogo" aria-hidden="true"><path fill="currentColor" stroke="none" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8C7 7.4 5.6 8.3 4.8 9.7c-1.6 2.8-.4 7 1.2 9.2.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.2c.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-.9-2.6-3.8zM14.2 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.6 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.6-1.3z"/></svg>';
+const payTxt=o=>o.pay==='apple'?'Paid with Apple Pay':'Paid by card';
+const minus1=s=>{const d=pd(s);d.setDate(d.getDate()-1);return ymd(d)};
+const ico=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+
+const LOGOS={
+ p1:{bg:'#f3d3d0',fg:'#a8323a',t:'SUKKAR',f:'bold',sub:'bakery'},
+ p2:{bg:'#ffffff',fg:'#222',t:'rosé',f:'serif',sub:'petals',bd:1},
+ p3:{bg:'#5b2328',fg:'#d9b77a',t:'Majlis',f:'serif',sub:'halls'},
+ p4:{bg:'#55603f',fg:'#efe9d8',t:'dallah',f:'spaced'},
+ p5:{bg:'#ffffff',fg:'#111',t:'Lamsa',f:'script',bd:1},
+ p6:{bg:'#ffffff',fg:'#111',t:'SUFRA',f:'spaced',sub:'social dining',bd:1},
+ p7:{bg:'#b9d3ee',fg:'#1d2b5a',t:'LENS',f:'bold',sub:'studio'},
+ p8:{bg:'#14148a',fg:'#c9a45c',t:'LV',f:'serif',sub:'layali'},
+ p9:{bg:'#ece4d6',fg:'#3e4a2f',t:'bloom',f:'serif',sub:'house'},
+ p10:{bg:'#233f8a',fg:'#e7c36a',t:'HALAWA',f:'play',sub:'sweets'},
+ p11:{bg:'#111111',fg:'#ffffff',t:'Snap',f:'script'},
+ p12:{bg:'#e9dcc6',fg:'#6b3a1f',t:'NAJD',f:'bold',sub:'kitchen'},
+ p13:{bg:'#1f3b33',fg:'#e8dcc0',t:'Diyafa',f:'serif',sub:'hospitality'},
+ p14:{bg:'#ffffff',fg:'#111',t:'HOST',f:'spaced',sub:'& co',bd:1},
+ p15:{bg:'#7a4a2a',fg:'#f4e3c8',t:'tamr',f:'serif',sub:'house'},
+ p16:{bg:'#fff4c9',fg:'#7a3e00',t:'crumbs',f:'script'},
+ p17:{bg:'#8c1c2c',fg:'#ffffff',t:'VELVET',f:'spaced',sub:'cake studio'},
+ p18:{bg:'#dfe9df',fg:'#2f5a3a',t:'Arch',f:'script',sub:'florals'},
+ p19:{bg:'#f6dfe6',fg:'#8b2c4f',t:'PEONY',f:'play',sub:'atelier'},
+ p20:{bg:'#2b2b2b',fg:'#f0c36a',t:'BREW',f:'bold',sub:'cart'},
+ p21:{bg:'#ffd84a',fg:'#111',t:'party box',f:'spaced'},
+ p22:{bg:'#ffffff',fg:'#c0392b',t:'bite',f:'bold',sub:'size',bd:1},
+ p23:{bg:'#c7a46a',fg:'#2a1a08',t:'Sabbab',f:'serif'},
+ p24:{bg:'#d9f1f5',fg:'#0e5866',t:'SPARKLE',f:'spaced',sub:'clean'},
+ p25:{bg:'#3b2b5c',fg:'#ffffff',t:'Mawid',f:'script',sub:'events'},
+ p26:{bg:'#0d2b45',fg:'#bcd8ef',t:'Nada',f:'play',sub:'qasr al nada'},
+ p27:{bg:'#ffffff',fg:'#6d4c1d',t:'Ritaj',f:'serif',sub:'hall',bd:1},
+ p28:{bg:'#000000',fg:'#d6b46a',t:'DF',f:'serif',sub:'dar al fakhama'},
+ p29:{bg:'#3f6b3a',fg:'#f2f0e2',t:'nakheel',f:'spaced',sub:'chalet'},
+ p30:{bg:'#e8d3b5',fg:'#5a3b1d',t:'Sanam',f:'script'},
+ p31:{bg:'#f3e6cf',fg:'#9a5b13',t:'RIMAL',f:'bold',sub:'resort'},
+ p32:{bg:'#2a9d8f',fg:'#ffffff',t:'zahra',f:'serif',sub:'pool chalet'},
+ p33:{bg:'#6b2e1e',fg:'#f6d7a8',t:'WADI',f:'spaced',sub:'villa'},
+ p34:{bg:'#f7e7ef',fg:'#7d2350',t:'FARAH',f:'spaced',sub:'planning office'},
+ p35:{bg:'#ffffff',fg:'#a0467a',t:'Noura',f:'script',sub:'designs',bd:1},
+ p36:{bg:'#e9e4f7',fg:'#3b2a73',t:'Masa',f:'serif',sub:'event atelier'},
+ p37:{bg:'#12332e',fg:'#e9d9a8',t:'TADBEER',f:'bold',sub:'events office'}};
+const FONT={serif:"'Cormorant Garamond',Georgia,serif;font-weight:600",script:"'Dancing Script',cursive;font-weight:700",bold:"'Archivo Black',Arial,sans-serif",spaced:"'Josefin Sans',sans-serif;font-weight:600;letter-spacing:.1em",play:"'Playfair Display',Georgia,serif;font-weight:700"};
+const FS={serif:1.3,script:1.3,bold:.95,spaced:.95,play:1.05};
+function logo(pv,size){
+ const L=pv.logo||{bg:'#ececec',fg:'#111',t:pv.name.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase(),f:'play'};
+ const fs=Math.min(size*.36,size*1.35/Math.max(L.t.length,2.6))*FS[L.f];
+ return `<span class="lg" aria-hidden="true" style="width:${size}px;height:${size}px;background:${L.bg};color:${L.fg};${L.bd?'box-shadow:inset 0 0 0 1px #dcdcdc;':''}"><span style="font-family:${FONT[L.f]};font-size:${fs.toFixed(1)}px">${esc(L.t)}</span>${L.sub&&size>=56?`<small style="font-size:${Math.max(7,size*.085).toFixed(1)}px">${esc(L.sub)}</small>`:''}</span>`;
+}
+function seed(){
+ const now=Date.now();
+ const providers=[
+  ['p1','Sukkar Bakery','cakes'],['p2','Rose Petals','flowers'],['p3','Majlis Halls','halls'],['p4','Dallah Coffee','coffee'],['p5','Lamsa Decor','decoration'],['p6','Sufra Catering','catering'],['p7','Lens Studio','photo'],['p8','Layali Ballroom','halls'],['p9','Bloom House','flowers'],['p10','Halawa Sweets','cakes'],['p11','Snap Moments','photo'],['p12','Najd Kitchen','catering'],['p13','Diyafa Hospitality','staff'],['p14','Host & Co','staff'],
+  ['p15','Tamr House','cakes'],['p16','Crumbs','cakes'],['p17','Velvet Cake Studio','cakes'],['p18','Arch Florals','flowers'],['p19','Peony Atelier','flowers'],['p20','Brew Cart','coffee'],['p21','Party Box','decoration'],['p22','Bite Size','catering'],['p23','Sabbab','staff'],['p24','Sparkle Clean','staff'],['p25','Mawid Events','staff'],
+  ['p26','Qasr Al Nada','halls'],['p27','Ritaj Hall','halls'],['p28','Dar Al Fakhama','halls'],['p29','Nakheel Chalet','halls'],['p30','Sanam Chalet','halls'],['p31','Rimal Resort','halls'],['p32','Zahra Pool Chalet','halls'],['p33','Wadi Villa','halls'],
+  ['p34','Farah Planning Office','planners'],['p35','Noura Designs','planners'],['p36','Atelier Masa','planners'],['p37','Tadbeer Events Office','planners']
+ ].map(([id,name,cat],k)=>({id,role:'provider',name,cat,phone:'05500000'+String(k+1).padStart(2,'0'),maroof:String(1010100000+k*7919),email:name.toLowerCase().replace(/\W+/g,'')+'@example.com',logo:LOGOS[id]}));
+ const P=(id,prov,cat,name,price,rating,reviews,desc,x={})=>({id,prov,cat,name,price,rating,reviews,desc,perGuest:!!x.pg,cap:x.cap||null,vt:x.vt||null,img:null});
+ const H=(id,prov,name,pp,cap,r,n,desc)=>P(id,prov,'halls',name,pp,r,n,desc,{pg:1,cap,vt:'hall'});
+ const CH=(id,prov,name,price,cap,r,n,desc)=>P(id,prov,'halls',name,price,r,n,desc,{cap,vt:'chalet'});
+ const products=[
+  H('x6','p3','Majlis Hall, evening',357,150,4.6,77,'Separate men\'s and women\'s sections, sound system and parking. 6 pm to midnight. Price per person, dinner setup included.'),
+  H('x19','p8','Layali Ballroom',458,300,4.7,58,'Ballroom with stage, bridal suite and valet parking. Price per person.'),
+  H('v1','p26','Qasr Al Nada, grand hall',395,250,4.8,112,'Chandeliers, kosha stage and a separate family majlis. Price per person.'),
+  H('v2','p27','Ritaj Hall',320,120,4.5,64,'Smaller hall for engagements and graduations. Price per person.'),
+  H('v3','p28','Dar Al Fakhama, royal hall',520,400,4.9,39,'Five-star hall with full hospitality team and bridal suite. Price per person.'),
+  CH('v4','p29','Nakheel Chalet, day use',500,20,4.3,88,'Garden chalet with majlis and BBQ area, 10 am to 10 pm.'),
+  CH('v5','p30','Sanam Chalet',950,30,4.5,71,'Indoor majlis, outdoor seating and a small pool.'),
+  CH('v6','p31','Rimal Resort chalet',1800,50,4.6,93,'Desert-view resort chalet with lighting and sound system.'),
+  CH('v7','p32','Zahra Pool Chalet',2600,60,4.7,57,'Heated pool, lawn and separate ladies\' section.'),
+  CH('v8','p33','Wadi Villa, full day',4000,80,4.8,42,'Private villa with garden, indoor hall and kitchen, 24 hours.'),
+  P('x1','p1','cakes','Two-tier celebration cake',650,4.8,212,'Vanilla and pistachio sponge, saffron cream, gold leaf. Serves 40. Custom message included.'),
+  P('x2','p15','cakes','Date maamoul box (60 pcs)',180,4.7,98,'Hand-pressed maamoul with Sukkari date filling, packed in a gift box.'),
+  P('x3','p16','cakes','Graduation cupcakes (24)',220,4.6,64,'Chocolate cupcakes with cap toppers and your school colours.'),
+  P('x15','p10','cakes','Kunafa tray (serves 30)',260,4.8,140,'Fresh cheese kunafa with pistachio, delivered warm.'),
+  P('x16','p17','cakes','Graduation cake, single tier',390,4.5,51,'Red velvet with a fondant cap and scroll. Serves 25.'),
+  P('x4','p2','flowers','Table centerpiece, roses',240,4.9,150,'Blush roses and eucalyptus in a low brass bowl. Price per table.'),
+  P('x5','p18','flowers','Entrance flower arch',1900,4.8,41,'Full arch of roses, baby\'s breath and greenery, set up on site.'),
+  P('x17','p9','flowers','Table centerpiece, white tulips',210,4.6,77,'White tulips and ruscus in a glass cylinder. Price per table.'),
+  P('x18','p19','flowers','Bridal bouquet',450,4.9,63,'Peonies and garden roses, hand-tied with silk ribbon.'),
+  P('x8','p4','coffee','Arabic coffee and tea service',850,4.9,180,'Two servers, dallah coffee, mint tea, dates. Up to 100 guests, 4 hours.'),
+  P('x9','p20','coffee','Specialty coffee cart',1400,4.7,56,'Barista cart with V60, cold brew and flat whites for 100 guests.'),
+  P('x10','p5','decoration','Balloon wall and backdrop',1100,4.6,88,'3 m backdrop with balloon garland, name sign and lighting.'),
+  P('x11','p21','decoration','Kids party theme kit',480,4.4,33,'Plates, banners, balloons and table cover in your chosen theme.'),
+  P('x12','p6','catering','Buffet dinner',95,4.7,260,'Kabsa, grills, salads, three desserts. Minimum 30 guests.',{pg:1}),
+  P('x13','p22','catering','Canape platter (50 pcs)',320,4.5,71,'Mini sandwiches, sambousa and fatayer, delivered fresh.'),
+  P('x21','p12','catering','Najdi lunch',80,4.8,190,'Jareesh, margoog, kabsa and salads, served hot.',{pg:1}),
+  P('x14','p7','photo','Event photography, 4 hours',2200,4.8,95,'One photographer, 300 edited photos delivered in 7 days.'),
+  P('x22','p11','photo','Photo and short film, 6 hours',3600,4.9,47,'Photographer and videographer, highlight film in 14 days.'),
+  P('x23','p13','staff','Waiter, 5 hours (per person)',350,4.7,132,'Uniformed waiter for serving food and drinks. Book one for every 15 to 20 guests.'),
+  P('x24','p23','staff','Coffee server, 5 hours',300,4.9,118,'Traditional coffee and dates service in thobe or abaya, per person.'),
+  P('x25','p24','staff','Cleaning crew of 3, after the event',900,4.6,57,'Three cleaners for setup help and full clean-up afterwards.'),
+  P('x26','p14','staff','Hostess, 5 hours (per person)',400,4.8,96,'Welcomes guests, manages seating and gifts. Bilingual Arabic and English.'),
+  P('x28','p34','planners','Full wedding planning',9500,4.9,61,'Planning office: venue, vendors, design and the full day run. Includes three meetings and a mood board.'),
+  P('x29','p35','planners','Party design and styling',2800,4.8,84,'Independent designer: theme, colours, table styling and backdrop plan, with setup on the day.'),
+  P('x30','p36','planners','Event concept and photo corner design',1900,4.7,38,'Concept, colour palette and a photo corner designed for your event, set up on site.'),
+  P('x31','p37','planners','Day-of coordination team',3500,4.8,49,'Office team of three that runs timings, vendors and guests on the day.'),
+  P('x27','p25','staff','Event coordinator, full day',1200,4.9,44,'Runs the day: vendors, timings and setup, so you can enjoy your event.')
+ ];
+ const EARLY={x2:40,x3:40,x4:60,x11:50,x17:60,x10:80};products.forEach(p=>p.early=EARLY[p.id]||0);
+ const ws=[{id:'w1',shared:[{name:'Reem Alharbi',phone:'0500000002'},{name:'Sara',phone:'0500000003'}],owner:'c1',name:'Sara\'s graduation',type:'Graduation',date:addDays(24),guests:60,budget:15000,needs:['halls','cakes','flowers','decoration','coffee','photo'],loc:{kind:'hall'},notes:'Theme: navy and gold. Sara wants a photo corner.',
+   items:[{pid:'v2',qty:60,locked:false},{pid:'v7',qty:1,locked:false},{pid:'x3',qty:1,locked:true,ordered:'o4'},{pid:'x4',qty:6,locked:true,ordered:'o5'},{pid:'x8',qty:1,locked:false},{pid:'x9',qty:1,locked:false},{pid:'x10',qty:1,locked:false}]},
+  {id:'w2',owner:'c1',name:'Eid family lunch',type:'Eid gathering',date:addDays(70),guests:40,budget:null,needs:['catering','cakes'],loc:{kind:'home',label:'Home',address:'King Abdulaziz Rd, Al Malqa, Riyadh'},notes:'',items:[{pid:'x21',qty:40,locked:true},{pid:'x2',qty:2,locked:true}]}];
+ const orders=[
+  {id:'o1',cust:'c1',prov:'p2',items:[{pid:'x4',name:'Table centerpiece, roses',price:240,qty:2}],total:480,pay:'card',status:'delivered',ws:null,where:'King Abdulaziz Rd, Al Malqa, Riyadh',date:addDays(-12),created:now-13*864e5},
+  {id:'o2',cust:'c1',prov:'p4',items:[{pid:'x8',name:'Arabic coffee and tea service',price:850,qty:1}],total:850,pay:'card',status:'preparing',ws:null,where:'King Abdulaziz Rd, Al Malqa, Riyadh',date:addDays(5),created:now-2*864e5},
+  {id:'o3',cust:'c2',prov:'p1',items:[{pid:'x1',name:'Two-tier celebration cake',price:650,qty:1}],total:650,pay:'card',status:'pending',ws:null,where:'Olaya St, Riyadh',date:addDays(9),created:now-3600e3},
+  {id:'o4',cust:'c1',prov:'p16',items:[{pid:'x3',name:'Graduation cupcakes (24)',price:220,qty:1,early:true}],fee:40,total:260,pay:'apple',status:'accepted',ws:'w1',where:'Ritaj Hall',date:addDays(24),created:now-2*864e5},
+  {id:'o5',cust:'c1',prov:'p2',items:[{pid:'x4',name:'Table centerpiece, roses',price:240,qty:6}],total:1440,pay:'card',status:'preparing',ws:'w1',where:'Ritaj Hall',date:addDays(24),created:now-1.5*864e5}
+ ];
+ return {users:[{id:'c1',role:'customer',name:'Shatha Alosaimi',phone:'0500000001',email:'shatha@example.com',pw:'1234',cards:[{last4:'4242',name:'Shatha Alosaimi',exp:'09/28'}],addrs:[{label:'Home',address:'King Abdulaziz Rd, Al Malqa, Riyadh'},{label:'Mum\'s house',address:'Prince Turki St, Al Nakheel, Riyadh'}],saved:['v1','x18','x22','v5']},
+  {id:'c2',role:'customer',name:'Reem Alharbi',phone:'0500000002',email:'reem@example.com',pw:'1234',cards:[],addrs:[],saved:[]},...providers],
+  products,ws,orders,notifs:[{to:'c1',text:'Dallah Coffee started preparing your order.',t:now-5*3600e3,read:false},{to:'c1',text:'Your Rose Petals order was delivered.',t:now-12*864e5,read:true},{to:'p1',text:'New order from Reem Alharbi: Two-tier celebration cake.',t:now-3600e3,read:false}],session:null};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.users)S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save in this browser (storage full).')}};
+const freshV=()=>({view:S.session?(S.session.role==='provider'?'porders':'start'):'login',stack:[],modal:null,tmp:{},ofilter:'active',sort:'pop'});
+let V=freshV();
+
+const me=()=>S.users.find(u=>u.id===S.session?.id);
+const user=id=>S.users.find(u=>u.id===id);
+const prod=id=>S.products.find(p=>p.id===id);
+const wsOf=id=>S.ws.find(w=>w.id===id);
+const unread=()=>S.notifs.filter(n=>n.to===me().id&&!n.read).length;
+const notify=(to,text)=>S.notifs.unshift({to,text,t:Date.now(),read:false});
+const isSaved=pid=>(me().saved||[]).includes(pid);
+/* an item is "chosen" if locked, or the only option in its category */
+const live=w=>w.items.filter(i=>prod(i.pid));
+const byCat=w=>{const g={};live(w).forEach(i=>{const c=prod(i.pid).cat;(g[c]=g[c]||[]).push(i)});return g};
+function chosen(w){const out=[];Object.values(byCat(w)).forEach(l=>{const open=l.filter(i=>!i.ordered);const lk=open.filter(i=>i.locked);(lk.length?lk:open.length===1&&!l.some(i=>i.ordered)?open:[]).forEach(i=>out.push(i));l.filter(i=>i.ordered).forEach(i=>out.push(i))});return out}
+const lineTotal=i=>prod(i.pid).price*i.qty;
+const planned=w=>chosen(w).reduce((s,i)=>s+lineTotal(i),0);
+const toOrder=w=>chosen(w).filter(i=>!i.ordered);
+function catState(w,c){const l=(byCat(w)[c]||[]);if(!l.length)return {k:'none',t:'Not added yet'};
+ if(l.some(i=>i.ordered)){const o=S.orders.find(x=>x.id===l.find(i=>i.ordered).ordered);return {k:'ordered',t:'Ordered · '+(o?STEPN[o.status]:''),o}}
+ const lk=l.filter(i=>i.locked);if(lk.length)return {k:'locked',t:'Chosen: '+prod(lk[0].pid).name+(lk.length>1?' +'+(lk.length-1):'')};
+ if(l.length===1)return {k:'one',t:prod(l[0].pid).name+' · tap ✓ to choose'};
+ return {k:'cmp',t:l.length+' options to compare'};}
+const locText=w=>{if(w.loc?.kind==='home')return esc(w.loc.label)+' · '+esc(w.loc.address);const h=(byCat(w).halls||[]).find(i=>i.locked||i.ordered);return h?esc(prod(h.pid).name)+' · '+esc(user(prod(h.pid).prov).name):'Hall not chosen yet'};
+const locPlain=w=>{if(w.loc?.kind==='home')return w.loc.address;const h=(byCat(w).halls||[]).find(i=>i.locked||i.ordered);return h?prod(h.pid).name:'Hall to be confirmed'};
+
+let tt;
+function toast(m){clearTimeout(tt);const old=$('.toast');if(old)old.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;$('#app').appendChild(d);tt=setTimeout(()=>d.remove(),2800)}
+const thumb=(p,n=60)=>p.img?`<div class="thumb" style="width:${n}px;height:${n}px"><img src="${esc(p.img)}" alt=""></div>`:logo(user(p.prov),n);
+const saveBtn=p=>`<button class="save" data-a="save" data-v="${p.id}" aria-pressed="${isSaved(p.id)}" aria-label="${isSaved(p.id)?'Remove from saved':'Save'}">${ico(I.saved)}</button>`;
+const stars=p=>`<span class="stars">★ ${p.rating.toFixed(1)}</span>`;
+const go=(view,tmp={})=>{V.stack.push({view:V.view,tmp:V.tmp});V.view=view;V.tmp=tmp;V.modal=null;render();const m=$('.main');if(m)m.scrollTop=0};
+const back=()=>{const p=V.stack.pop();V.view=p?p.view:'home';V.tmp=p?p.tmp:{};V.modal=null;render()};
+const tab=view=>{V.stack=[];V.tmp={};V.view=view;V.modal=null;render()};
+const dateTile=(s,col)=>{const d=pd(s);return `<div class="datetile" aria-hidden="true"><small style="${col?'color:'+col:''}">${d.toLocaleDateString(LOC(),{month:'short'})}</small><b>${d.getDate()}</b></div>`};
+
+function top(title,sub,{backBtn,extra='',bg=''}={}){
+ return `<header class="top"${bg?` style="background:${bg}"`:''}><div class="row">${backBtn?`<button class="icon-btn bk" data-a="back" aria-label="Back">${ico(I.back)}</button>`:''}<h2>${title}</h2>${S.session&&S.session.role==='customer'?`<button class="icon-btn" data-a="savedv" aria-label="Saved">${ico(I.saved)}</button>`:''}${S.session?`<button class="icon-btn" data-a="notifs" aria-label="Notifications">${ico(I.bell)}${unread()?`<span class="dot">${unread()}</span>`:''}</button>`:''}</div>${sub?`<div class="sub">${sub}</div>`:''}${extra}</header>`;
+}
+function tabs(){
+ const u=me();
+ const list=u.role==='provider'?[['porders','Orders',I.orders,S.orders.filter(o=>o.prov===u.id&&o.status==='pending').length],['pproducts','Products',I.box],['account','Account',I.user]]
+  :[['home','Home',I.home],['events','My events',I.events],['orders','Orders',I.orders],['account','Account',I.user]];
+ const ids=list.map(l=>l[0]);
+ const cur=ids.includes(V.view)?V.view:(V.stack.find(s=>ids.includes(s.view))?.view);
+ return `<nav class="tabs">${list.map(([v,l,ic,n])=>`<button data-a="tab" data-v="${v}" aria-current="${cur===v}">${ico(ic)}${LANG==='ar'&&l==='Home'?'الرئيسية':l}${n?`<span class="dot">${n}</span>`:''}</button>`).join('')}</nav>`;
+}
+
+/* ---------- auth ---------- */
+function vLogin(){
+ return `<div class="auth"><header class="top"><button type="button" class="langbtn" data-a="lang">${LANG==='ar'?'English':'العربية'}</button><div class="logo">UMNAK</div><h2>Let's get you in</h2><div class="sub">Enter your mobile number. We'll text you a code.</div></header>
+ <form class="main" id="fLogin" novalidate>
+  <label class="field"><span>Mobile number</span><div class="phonebox"><span>+966</span><input id="lPhone" inputmode="tel" autocomplete="tel-national" placeholder="5X XXX XXXX" value="${esc(fmtPhone(V.tmp.phone))}"></div></label>
+  <div class="err" id="lErr"></div>
+  <button class="btn wide">Continue</button>
+  <p class="muted" style="text-align:center">New to Umnak? Just enter your number. We'll set up your account after the code.</p>
+  <div class="card" style="margin-top:22px"><b>Try the demo</b><p class="muted" style="margin:4px 0 10px">Sample accounts for both sides of the app.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm ghost" data-a="demo" data-v="0500000001">Customer</button><button type="button" class="btn sm ghost" data-a="demo" data-v="0550000001">Provider (Sukkar)</button></div></div>
+ </form></div>`;
+}
+function vOtp(){
+ const o=V.tmp;
+ return `<div class="auth">${top('Enter the code',`Sent to <bdi dir="ltr">+966 ${esc(fmtPhone(o.phone))}</bdi>`,{backBtn:1})}
+ <form class="main" id="fOtp" novalidate>
+  <label class="field"><span class="sr">4-digit code</span><input id="oCode" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="····"></label>
+  <div class="err" id="oErr"></div>
+  <button class="btn wide">Verify</button>
+  <p style="text-align:center"><button type="button" class="link mute" data-a="resend">Send a new code</button></p>
+  <div class="card"><b>Demo code: ${esc(o.code)}</b><p class="muted" style="margin:4px 0 0">In the real app this arrives by SMS.</p></div>
+ </form></div>`;
+}
+function vSignup(){
+ const prov=V.tmp.role==='provider';
+ return `<div class="auth">${top('Welcome to Umnak','A few details and you are in',{backBtn:1})}
+ <form class="main" id="fSign" novalidate>
+  <div class="seg"><button type="button" data-a="role" data-v="customer" aria-pressed="${!prov}">I'm planning events</button><button type="button" data-a="role" data-v="provider" aria-pressed="${prov}">I'm a provider</button></div>
+  <label class="field"><span>${prov?'Business name':'Your name'}</span><input id="sName" autocomplete="${prov?'organization':'name'}"></label>
+  ${prov?`<label class="field"><span>Maroof number</span><input id="sMaroof" inputmode="numeric" placeholder="10 digits"></label>
+  <label class="field"><span>Category</span><select id="sCat">${CATS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>`:''}
+  <label class="field"><span>Email (optional)</span><input id="sEmail" type="email" autocomplete="email"></label>
+  <div class="err" id="sErr"></div>
+  <button class="btn wide">Start</button>
+  ${prov?'<p class="muted">Your Maroof record is checked before your shop goes live. In this prototype any 10-digit number is accepted.</p>':''}
+ </form></div>`;
+}
+const newCode=()=>String(Math.floor(1000+Math.random()*9000));
+/* ---------- browsing ---------- */
+const sc=p=>`<div class="sc" style="background:${TINT[p.cat]}" data-a="prod" data-v="${p.id}" role="button" tabindex="0" aria-label="${esc(p.name)}"><div class="im">${p.img?`<img src="${esc(p.img)}" alt="">`:logo(user(p.prov),68)}</div>${saveBtn(p)}<div class="bd"><b>${esc(p.name)}</b><div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(user(p.prov).name)}</div><div class="price" style="font-size:14px;margin-top:4px">${sar(p.price)}<span class="muted" style="font-weight:400;font-size:12px">${unit(p)}</span></div><div class="muted" style="font-size:12px">${stars(p)}${p.cap?` · ${capTxt(p)}`:''}</div></div></div>`;
+const rowItem=p=>`<div class="row-item" data-a="prod" data-v="${p.id}" role="button" tabindex="0">${thumb(p)}<div class="grow"><b style="font-size:15px;display:block;line-height:1.3">${esc(p.name)}</b><div class="muted">${esc(user(p.prov).name)} · ${stars(p)} <span style="font-size:12px">(${p.reviews})</span></div><div class="price" style="font-size:15px">${sar(p.price)}<span class="muted" style="font-weight:400">${unit(p)}</span>${p.cap?` <span class="muted" style="font-weight:400">· ${capTxt(p)}</span>`:''}</div></div>${saveBtn(p)}</div>`;
+const unit=p=>p.perGuest?(p.cat==='halls'?' / person':' / guest'):'';
+const capTxt=p=>p.cap?`up to ${p.cap} guests`:'';
+const sorter=()=>({pop:(a,b)=>b.reviews-a.reviews,low:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,rate:(a,b)=>b.rating-a.rating}[V.sort]);
+function vHome(){
+ const u=me(),tgt=V.tmp.target?wsOf(V.tmp.target):null;
+ const next=S.ws.filter(w=>w.owner===u.id&&w.date>=today()).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ const rowDefs=CATS.map(([k,n])=>[k,n,'']);
+ const rows=rowDefs.map(([k,n,vt])=>{const l=S.products.filter(p=>p.cat===k&&(!vt||p.vt===vt)).sort((a,b)=>b.reviews-a.reviews);return l.length?`<div class="sec"><h3>${n}</h3><button class="link mute" data-a="list" data-v="${k}" ${vt?`data-vt="${vt}"`:''}>View all ${l.length}</button></div><div class="hscroll">${l.map(sc).join('')}</div>`:''}).join('');
+ return top(tgt?'Add to '+esc(tgt.name):'Hi '+esc(u.name.split(' ')[0]),tgt?'Pick services to shortlist for this event':'What are you celebrating?',{backBtn:!!tgt,extra:`<div class="search">${ico(I.search)}<input id="q" type="search" placeholder="Search cakes, halls, flowers..." autocomplete="off" aria-label="Search services"><div id="sugg"></div></div>`})+
+ `<main class="main">
+  <div class="hscroll" role="group" aria-label="Categories">${CATS.map(([k,n])=>`<button class="cat" data-a="list" data-v="${k}"><i style="background:${TINT[k]};color:${INK[k]}">${ico(CI[k])}</i>${n}</button>`).join('')}</div>
+  ${!tgt?(next?`<div class="sec" style="margin-top:14px"><h3>Your next event</h3><button class="link mute" data-a="tab" data-v="events">All events</button></div>${evCard(next)}`:'')+`<button class="btn wide ${next?'ghost':''}" data-a="newws">+ Create new event</button>`:''}
+  <div class="sec"><h3>Ready packages</h3><button class="link mute" data-a="pkgs">View all</button></div>
+  <div class="hscroll">${PKGS.map(k=>pkgCard(k)).join('')}</div>
+  <div class="sec"><h3>Popular brands</h3><button class="link mute" data-a="brands">View all</button></div>
+  <div class="hscroll">${S.users.filter(x=>x.role==='provider').map(pv=>({pv,r:S.products.filter(p=>p.prov===pv.id).reduce((s,p)=>s+p.reviews,0)})).sort((a,b)=>b.r-a.r).map(({pv})=>`<button class="brand" data-a="brand" data-v="${pv.id}">${logo(pv,78)}<span>${esc(pv.name)}</span></button>`).join('')}</div>
+  ${rows}
+ </main>`;
+}
+function vBrands(){
+ const l=S.users.filter(x=>x.role==='provider');
+ return top('Brands',`${l.length} verified providers`,{backBtn:1})+`<main class="main"><div class="board" style="grid-template-columns:repeat(3,minmax(0,1fr))">${l.map(pv=>`<button class="brand" style="width:auto" data-a="brand" data-v="${pv.id}">${logo(pv,84)}<span>${esc(pv.name)}</span><span class="muted" style="font-weight:400;font-size:12px">${esc(CATN[pv.cat])}</span></button>`).join('')}</div></main>`;
+}
+function vList(){
+ const q=(V.tmp.q||'').toLowerCase(),c=V.tmp.cat,pv=V.tmp.prov&&user(V.tmp.prov);
+ const l=S.products.filter(p=>(!c||p.cat===c)&&(!V.tmp.vt||p.vt===V.tmp.vt)&&(!pv||p.prov===pv.id)&&(!q||srch(p).includes(q))).sort(sorter());
+ return top(pv?esc(pv.name):c?esc(CATN[c]):'Results for “'+esc(V.tmp.q)+'”',pv?`${esc(CATN[pv.cat])} · Maroof ${esc(pv.maroof)} · ${l.length} services`:`${l.length} service${l.length===1?'':'s'}`,{backBtn:1})+`<main class="main">${pv?`<div style="display:flex;justify-content:center;margin-bottom:12px">${logo(pv,110)}</div>`:''}
+  <label class="field" style="max-width:220px"><span class="sr">Sort</span><select id="sort">${[['pop','Most popular'],['rate','Top rated'],['low','Price: low to high'],['high','Price: high to low']].map(([k,n])=>`<option value="${k}" ${V.sort===k?'selected':''}>${n}</option>`).join('')}</select></label>
+  ${l.length?l.map(rowItem).join(''):`<div class="empty">${ico(I.search)}<p>Nothing matches. Try another word.</p></div>`}</main>`;
+}
+function vSaved(){
+ const l=(me().saved||[]).map(prod).filter(Boolean);
+ return top('Saved','Places and services you liked',{backBtn:1})+`<main class="main">${l.length?l.map(rowItem).join(''):`<div class="empty">${ico(I.saved)}<p>Tap the bookmark on any service to keep it here.</p></div>`}</main>`;
+}
+function vProduct(){
+ const p=prod(V.tmp.pid),pv=user(p.prov),q=V.tmp.qty||1;
+ const wss=S.ws.filter(w=>w.owner===me().id&&!frozen(w)).sort((a,b)=>a.date.localeCompare(b.date));
+ const tgt=V.tmp.target||V.tmp.pick||wss[0]?.id||'';
+ const tw=wsOf(tgt);
+ const alts=S.products.filter(x=>x.cat===p.cat&&x.id!==p.id).sort((a,b)=>b.reviews-a.reviews).slice(0,6);
+ const waNum='966'+pv.phone.replace(/^0/,''),waText=encodeURIComponent(`Hello ${pv.name}, I found "${p.name}" on Umnak and have a question.`);
+ return top(esc(CATN[p.cat]),'',{backBtn:1})+`<main class="main">
+  <div class="sc" style="width:100%;border-radius:18px;background:${TINT[p.cat]}"><div class="im hero-im" style="height:180px">${p.img?`<img src="${esc(p.img)}" alt="">`:logo(pv,120)}</div>${saveBtn(p)}</div>
+  <h2 style="font-size:26px;margin:14px 0 6px">${esc(p.name)}</h2>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="price" style="font-size:20px">${sar(p.price)}<span class="muted" style="font-weight:400">${unit(p)}</span></span><span>${stars(p)} <span class="muted">(${p.reviews} reviews)</span></span></div>
+  ${p.cap?`<div style="display:flex;gap:6px;margin-top:8px"><span class="pill grey">${p.vt==='chalet'?'Chalet':'Hall'}</span><span class="pill grey">Up to ${p.cap} guests</span></div>`:''}
+  <p>${esc(p.desc)}</p>
+  ${p.early?`<div class="card" style="display:flex;gap:10px;align-items:center;padding:10px 12px">${ico(I.truck)}<div><b style="font-size:14px;display:block">Early delivery available</b><div class="muted" style="font-size:13px">Delivered the day before for ${sar(p.early)} extra</div></div></div>`:''}
+  ${p.cap&&q>p.cap?`<p class="muted">This venue fits up to ${p.cap} guests.</p>`:''}
+  <button class="card ev" style="width:100%;text-align:start" data-a="brand" data-v="${pv.id}">${logo(pv,52)}<div class="grow"><b>${esc(pv.name)}</b><div class="muted">Maroof ${esc(pv.maroof)}, verified · See all</div></div></button>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0 14px"><b>${p.perGuest?'Guests':'Quantity'}</b><div class="qty"><button data-a="pq" data-v="-1" aria-label="Less">−</button><span>${q}</span><button data-a="pq" data-v="1" aria-label="More">+</button></div></div>
+  ${wss.length?`${V.tmp.target?'':`<label class="field"><span>Add to event</span><select id="pTarget">${wss.map(w=>`<option value="${w.id}" ${w.id===tgt?'selected':''}>${esc(w.name)} · ${fmtDate(w.date)}</option>`).join('')}</select></label>`}
+   <button class="btn wide" data-a="addws">Add to ${esc(tw?.name||'event')}, ${sar(p.price*q)}</button>
+   <button class="btn wide ghost" style="margin-top:10px" data-a="newws">+ Create new event</button>`:`<button class="btn wide" data-a="newws">+ Create an event and add this</button>`}
+  ${alts.length?`<div class="sec"><h3>Compare with</h3><button class="link mute" data-a="list" data-v="${p.cat}">View all</button></div><div class="hscroll">${alts.map(sc).join('')}</div>`:''}
+ </main>`;
+}
+
+/* ---------- events ---------- */
+const needCats=w=>CATS.filter(([c])=>(w.needs||[]).includes(c)||(byCat(w)[c]||[]).length);
+const SUGG={Wedding:['halls','planners','catering','cakes','flowers','photo','staff','decoration'],Birthday:['cakes','decoration','catering','photo'],Graduation:['halls','cakes','decoration','flowers','photo','coffee'],'Eid gathering':['catering','cakes','coffee','staff'],'New baby':['cakes','flowers','decoration','coffee'],Engagement:['halls','flowers','cakes','photo','coffee'],Anniversary:['catering','cakes','flowers','photo'],Other:['catering','cakes','coffee']};
+const suggFor=w=>(SUGG[w.type]||SUGG.Other).filter(c=>!(c==='halls'&&w.loc?.kind==='home'));
+const PKGS=[
+ {id:'k1',type:'Graduation',name:'Graduation celebration',desc:'A smaller hall, cupcakes and a cake, roses on the tables, a balloon backdrop and a photographer.',items:[['v2','g'],['x3',1],['x16',1],['x4',6],['x10',1],['x14',1]]},
+ {id:'k2',type:'Wedding',name:'Classic wedding night',desc:'Grand hall, buffet dinner, a two-tier cake, entrance flower arch, bridal bouquet, photo and film, hostesses and a planning office.',items:[['v1','g'],['x12','g'],['x1',1],['x5',1],['x18',1],['x22',1],['x26',2],['x28',1]]},
+ {id:'k3',type:'Eid gathering',name:'Eid lunch at home',desc:'Najdi lunch for everyone, maamoul, Arabic coffee service, a coffee server and a cleaning crew after.',items:[['x21','g'],['x2',2],['x8',1],['x24',1],['x25',1]]},
+ {id:'k4',type:'Birthday',name:'Birthday at a chalet',desc:'A chalet for the day, party kit, celebration cake, canapes and a party designer.',items:[['v5',1],['x11',1],['x1',1],['x13',1],['x29',1]]},
+ {id:'k5',type:'New baby',name:'New baby welcome',desc:'Tulip centrepieces, warm kunafa, a specialty coffee cart and a balloon backdrop.',items:[['x17',4],['x15',1],['x9',1],['x10',1]]},
+ {id:'k6',type:'Engagement',name:'Engagement evening',desc:'A smaller hall, rose centrepieces, a celebration cake, Arabic coffee and a photographer.',items:[['v2','g'],['x4',8],['x1',1],['x8',1],['x14',1]]}];
+const pkgQty=(k,g)=>k.items.map(([pid,q])=>({pid,qty:q==='g'?g:q})).filter(i=>prod(i.pid));
+const pkgTotal=(k,g)=>pkgQty(k,g).reduce((s,i)=>s+prod(i.pid).price*i.qty,0);
+const pkgCard=(k,wide)=>{const c=EVC[k.type]||EVC.Other;return `<button class="pkc" style="background:${c[0]};${wide?'width:100%;margin-bottom:12px':''}" data-a="pkg" data-v="${k.id}"><span class="pill" style="background:#fff;color:${c[1]};align-self:flex-start">${esc(k.type)}</span><b>${esc(k.name)}</b><span class="pklogos">${pkgQty(k,50).slice(0,5).map(i=>logo(user(prod(i.pid).prov),34)).join('')}</span><span class="muted" style="font-size:13px">${k.items.length} services · for 50 guests</span><span class="price">${sar(pkgTotal(k,50))}</span></button>`};
+function applyPkg(w,k,g){const its=pkgQty(k,g),cats=[...new Set(its.map(i=>prod(i.pid).cat))];
+ w.items.forEach(x=>{if(!x.ordered&&cats.includes(prod(x.pid)?.cat))x.locked=false});
+ its.forEach(i=>{const ex=w.items.find(x=>x.pid===i.pid&&!x.ordered);if(ex){ex.qty=i.qty;ex.locked=true}else w.items.push({pid:i.pid,qty:i.qty,locked:true})});
+ w.needs=[...new Set([...(w.needs||[]),...cats])]}
+function vPkgs(){return top('Ready packages','Everything for one occasion, in one tap',{backBtn:1})+`<main class="main">${PKGS.map(k=>pkgCard(k,1)).join('')}</main>`}
+function vPkg(){const k=PKGS.find(x=>x.id===V.tmp.k),g=V.tmp.g||50,its=pkgQty(k,g),c=EVC[k.type]||EVC.Other;
+ const wss=S.ws.filter(w=>w.owner===me().id&&!frozen(w)).sort((a,b)=>a.date.localeCompare(b.date));
+ const tgt=V.tmp.pick||V.tmp.target||(wss.find(w=>w.type===k.type)||wss[0])?.id;
+ return top(esc(k.name),esc(k.type)+' package',{backBtn:1,bg:`linear-gradient(135deg,${c[0]} 0%,${c[0]} 40%,#fff6ee 100%)`})+`<main class="main">
+ <p style="margin-top:0">${esc(k.desc)}</p>
+ <div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0 14px"><b>Guests</b><div class="qty"><button data-a="kg" data-v="-10" aria-label="Less">−</button><span>${g}</span><button data-a="kg" data-v="10" aria-label="More">+</button></div></div>
+ <div class="card">${its.map(i=>{const p=prod(i.pid);return `<div class="row-item" data-a="prod" data-v="${p.id}" role="button" tabindex="0">${thumb(p,48)}<div class="grow"><b style="font-size:14px;display:block;line-height:1.3">${esc(p.name)}</b><div class="muted">${esc(user(p.prov).name)} · ×${i.qty}</div></div><span class="price" style="font-size:14px">${sar(p.price*i.qty)}</span></div>`}).join('')}</div>
+ <div class="sum"><span>Package total</span><span>${sar(pkgTotal(k,g))}</span></div>
+ ${wss.length?`<label class="field"><span>Add to event</span><select id="kTarget">${wss.map(w=>`<option value="${w.id}" ${w.id===tgt?'selected':''}>${esc(w.name)} · ${fmtDate(w.date)}</option>`).join('')}</select></label><button class="btn wide" data-a="addpkg">Add package to event</button><button class="btn wide ghost" style="margin-top:10px" data-a="newws" data-k="${k.id}">+ Create new event with this package</button>`:`<button class="btn wide" data-a="newws" data-k="${k.id}">+ Create an event with this package</button>`}
+ <p class="muted">Every item is added as a chosen option. You can swap or remove any of them in the event.</p></main>`}
+function wsSum(w){const st=needCats(w).map(([c])=>[c,catState(w,c)]),left=st.filter(([,x])=>!['locked','ordered'].includes(x.k));
+ return (chosen(w).length?sumBoard(w):`<div class="empty">${ico(I.events)}<p>Nothing chosen yet. Choose options in the plan and they will appear here.</p></div>`)+(left.length?`<div class="sec"><h3>Still to decide</h3></div>${left.map(([c,x])=>`<div class="nitem">${needRow(w,c,x,`data-a="etab" data-v="plan"`)}</div>`).join('')}`:'')}
+function sumBoard(w){const sts=needCats(w).map(([c])=>catState(w,c).k),sdn=sts.filter(k=>['locked','ordered'].includes(k)).length,it=chosen(w),provs=new Set(it.map(i=>prod(i.pid).prov)),tot=it.reduce((s,i)=>s+lineTotal(i),0);
+ return `<section class="sumb" style="background:${evc(w)[0]}">${sts.length&&sdn===sts.length?'<span class="pill ok">Event planning complete</span>':`<span class="pill" style="background:#fff;color:#3a3845">${sdn}/${sts.length} ready</span>`}<h2 style="font-size:30px;margin-top:8px">${esc(w.name)}</h2>
+ <div class="sumrow">${ico(I.events)}<span>${fmtDate(w.date)}</span></div><div class="sumrow">${ico(I.pin)}<span>${locText(w)}</span></div>${w.guests?`<div class="sumrow">${ico(I.user)}<span>${w.guests} guests</span></div>`:''}
+ <div class="sumgrid">${it.map(i=>{const p=prod(i.pid);const o=i.ordered&&S.orders.find(z=>z.id===i.ordered);return `<div class="sumit" role="button" tabindex="0" ${o?`data-a="otrack" data-v="${o.id}"`:`data-a="prod" data-v="${p.id}"`}><div class="sumim" style="background:${TINT[p.cat]}">${p.img?`<img src="${esc(p.img)}" alt="">`:logo(user(p.prov),70)}</div><span class="muted" style="font-size:12px;display:block;margin-top:6px">${NEED[p.cat]}</span><b>${esc(p.name)}</b><div class="kv" style="font-size:13px;padding:0"><span>×${i.qty}</span><span class="price">${sar(lineTotal(i))}</span></div></div>`}).join('')}</div>
+ <div class="kv" style="margin-top:12px;font-weight:700"><span>${it.length} items · ${provs.size} providers</span><span>${sar(tot)}</span></div>
+ <div class="card" style="background:#fff;margin:12px 0 0;padding:10px 12px"><b style="font-size:15px">${it.every(i=>i.ordered)?'We sent your order to these providers':'Your order goes to these providers once you pay'}</b>${[...provs].map(pid=>{const pv=user(pid),o=S.orders.filter(x=>x.ws===w.id&&x.prov===pid).sort((a,b)=>b.created-a.created)[0];return `<div class="row-item" ${o?`data-a="otrack" data-v="${o.id}" role="button" tabindex="0"`:''}>${logo(pv,36)}<div class="grow"><b style="font-size:14px;display:block">${esc(pv.name)}</b><div class="muted" style="font-size:13px">${esc(CATN[pv.cat])}</div></div>${o?pillFor(o.status):''}</div>`}).join('')}</div></section>`}
+function needRow(w,c,x,action){const k=x.k,cls=['locked','ordered'].includes(k)?'on':k==='none'?'':'half',open=(byCat(w)[c]||[]).filter(i=>!i.ordered);
+ const sub=k==='none'?'Tap to add':k==='cmp'?`${open.length} options to compare`:k==='one'?esc(prod(open[0].pid).name)+', tap ✓ to choose':esc(x.t.replace(/^Chosen: /,''));
+ return `<button class="nrow" ${action} aria-expanded="${!!V.tmp.open?.[c]}"><span class="chk ${cls}" style="--c:${ST[k].c}">${cls==='on'?ico(I.check):''}</span><span class="nic" style="background:${TINT[c]};color:${INK[c]}">${ico(CI[c])}</span><span class="grow"><b>${NEED[c]}</b><span class="muted" style="display:block;font-size:13px">${sub}</span></span><span style="font-size:12px;font-weight:700;color:${ST[k].c};white-space:nowrap">${k==='none'?'+ Add':ST[k].l}</span></button>`}
+function vStart(){
+ const u=me(),evs=S.ws.filter(w=>w.owner===u.id&&w.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)),w=evs[0];
+ let body;
+ if(w){const st=needCats(w).map(([c])=>[c,catState(w,c)]),dn=st.filter(([,x])=>['locked','ordered'].includes(x.k)).length,d=daysTo(w.date);
+  body=`<div class="eyebrow">Your next event</div><h1 class="hx">${esc(w.name)}</h1><div class="muted">${esc(w.type)} · ${fmtDate(w.date)}</div>
+  <div class="bignums"><div><span class="big">${d}</span><b>days to go</b></div><div><span class="big" style="color:${st.length&&dn===st.length?'#1f7a45':'#3a3845'}">${st.length?dn+'/'+st.length:'0'}</span><b>${st.length?'decided':'Nothing added yet'}</b></div></div>
+  ${st.length?`<div class="segbar" aria-hidden="true">${st.map(([,x])=>`<i style="background:${x.k==='none'?'#e6e6e6':ST[x.k].c}"></i>`).join('')}</div>
+  <div>${st.map(([c,x])=>`<div class="nitem">${needRow(w,c,x,`data-a="ws" data-v="${w.id}"`)}</div>`).join('')}</div>`:''}
+  <button class="btn wide" style="margin-top:16px" data-a="ws" data-v="${w.id}">Open event plan</button>${evs.length>1?`<p class="muted" style="text-align:center;margin:10px 0 0">+ ${evs.length-1} more upcoming</p>`:''}`}
+ else body=`<div class="eyebrow">Let's plan</div><h1 class="hx">Your first event starts here</h1><p class="muted">Add what you need, compare options and tick them off.</p>`;
+ return top('Hi '+esc(u.name.split(' ')[0]),'Here is where your planning stands')+`<main class="main">${body}
+  <button class="btn wide ${w?'ghost':''}" style="margin-top:10px" data-a="newws">+ Create new event</button>
+  <button class="btn wide line" style="margin-top:10px" data-a="tab" data-v="home">Continue to home</button></main>`;
+}
+function evCard(w){
+ const n=live(w).length,d=daysTo(w.date),todo=needCats(w).filter(([c])=>['cmp','one'].includes(catState(w,c).k)).length,nc=needCats(w),dn=nc.filter(([c])=>['locked','ordered'].includes(catState(w,c).k)).length;
+ return `<button class="card" style="width:100%;text-align:start;display:block;background:${evc(w)[0]}" data-a="ws" data-v="${w.id}"><div class="ev">${dateTile(w.date,evc(w)[1])}<div class="grow"><b style="font-size:17px;display:block">${esc(w.name)}</b><div class="muted">${esc(w.type)} · ${d>0?d+' days to go':d===0?'Today':'Past'}${w.guests?' · '+w.guests+' guests':''}</div><div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${locText(w)}</div></div>${nc.length?`<span style="background:#fff;border-radius:10px;padding:4px 9px;font-size:13px;font-weight:800;align-self:flex-start">${dn}/${nc.length}</span>`:''}</div>${budgetBar(w)}<div class="sdots" aria-hidden="true">${needCats(w).map(([c])=>`<i style="background:${ST[catState(w,c).k].c};opacity:${catState(w,c).k==='none'?.25:1}"></i>`).join('')}</div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${w.draft&&w.owner===me().id?'<span class="pill" style="background:#fff;color:#3a3845">Draft</span>':''}${w.owner!==me().id?`<span class="pill grey">Shared by ${esc(user(w.owner).name.split(' ')[0])}</span>`:(w.shared||[]).length?`<span class="pill grey">Shared with ${w.shared.length}</span>`:''}${n?'':'<span class="pill grey">Empty</span>'}${todo?stPill('cmp').replace(ST.cmp.l,todo+' to decide'):''}${needCats(w).filter(([c])=>catState(w,c).k==='locked').length?stPill('locked').replace(ST.locked.l,needCats(w).filter(([c])=>catState(w,c).k==='locked').length+' chosen'):''}${toOrder(w).length?`<span class="pill blue">${toOrder(w).length} ready to order</span>`:''}</div></button>`;
+}
+function budgetBar(w){
+ const t=planned(w);
+ if(!w.budget)return `<div style="margin-top:10px" class="kv"><span class="price" style="font-weight:600">${sar(t)} planned</span><span class="muted">No budget set</span></div>`;
+ const pct=Math.min(100,t/w.budget*100),over=t>w.budget;
+ return `<div style="margin-top:10px"><div class="kv"><span class="price" style="font-weight:600">${sar(t)} planned</span><span class="muted">${over?sar(t-w.budget)+' above budget':sar(w.budget-t)+' left of '+sar(w.budget)}</span></div><div class="meter ${over?'over':''}" role="meter" aria-label="Budget used" aria-valuemin="0" aria-valuemax="${w.budget}" aria-valuenow="${t}"><i style="width:${pct}%"></i></div></div>`;
+}
+let HINTED=false;
+function evRow(w,first){const mine=w.owner===me().id;if(!mine)return evCard(w);const hint=first&&!HINTED;if(hint)HINTED=true;
+ return `<div class="evrow${hint?' hint':''}"><div class="evact done-side"><button data-a="evdone" data-v="${w.id}" tabindex="-1">${ico(I.check)}<span>Complete</span></button></div><div class="evact del-side"><button data-a="evdel" data-v="${w.id}" tabindex="-1">${ico(I.x)}<span>Delete</span></button></div><div class="evfront">${evCard(w)}</div></div>`}
+function vEvents(){
+ const u=me(),l=myEvents(u).sort((a,b)=>a.date.localeCompare(b.date));
+ const up=l.filter(w=>w.date>=today()),past=l.filter(w=>w.date<today());
+ return top('My events','Each event is its own workspace and cart')+`<main class="main">
+  <button class="btn wide" data-a="newws">+ Create new event</button><div style="height:14px"></div>
+  ${up.length?`<p class="muted" style="margin:-4px 0 10px;font-size:13px;text-align:center">Swipe an event to delete it or complete it</p>`+up.map((w,i)=>evRow(w,i===0)).join(''):`<div class="empty">${ico(I.events)}<p>No events yet. Tap “Create new event” to start planning.</p></div>`}
+  ${past.length?`<div class="sec"><h3>Past</h3></div>${past.map(w=>evRow(w)).join('')}`:''}
+ </main>`;
+}
+const ST={none:{l:'To add',c:'#8a8a8a',b:'#f4f4f4'},cmp:{l:'Comparing',c:'#b45f00',b:'#fff3de'},one:{l:'To confirm',c:'#b45f00',b:'#fff3de'},locked:{l:'Chosen',c:'#1f7a45',b:'#e6f5eb'},ordered:{l:'Ordered',c:'#2448b8',b:'#e7edfd'}};
+const stPill=k=>`<span class="pill" style="background:${ST[k].b};color:${ST[k].c}">${ST[k].l}</span>`;
+function vWs(){
+ const w=wsOf(V.tmp.ws);if(!w){V.view='events';return vEvents()}
+ const t=['details','summary'].includes(V.tmp.etab)?V.tmp.etab:'plan',d=daysTo(w.date),ready=toOrder(w);
+ const mine=w.owner===me().id,sh=w.shared||[];
+ const hx=`<div class="hrow">${sh.length?`<span style="display:flex;margin-inline-end:8px">${sh.map(p=>`<span class="av">${esc(tr(p.name).trim()[0]||'?')}</span>`).join('')}</span>`:''}${mine?`<button class="hbtn" data-a="share">${ico(I.share)}<span>Share</span></button><button class="hbtn" data-a="cover">${ico(I.palette)}<span>Header</span></button>`:`<span class="hbtn" style="cursor:default">Shared by ${esc(user(w.owner).name.split(' ')[0])}</span>`}</div>`;
+ const head=top(esc(w.name),`${esc(w.type)} · ${fmtDate(w.date)} · ${d>0?d+' days to go':d===0?'today':'past'}`,{backBtn:1,extra:hx,bg:w.cover?`linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.88)),url(${w.cover}) center/cover;padding-top:90px`:`linear-gradient(135deg,${evc(w)[0]} 0%,${evc(w)[0]} 40%,#fff6ee 100%)`});
+ const seg=`<div class="seg"><button data-a="etab" data-v="plan" aria-pressed="${t==='plan'}">Plan</button><button data-a="etab" data-v="summary" aria-pressed="${t==='summary'}">Summary</button><button data-a="etab" data-v="details" aria-pressed="${t==='details'}">Details</button></div>`;
+ const foot=t==='plan'&&!ro(w)?`<div class="sticky">${ready.length?`<button class="btn wide" data-a="checkout">Order ${ready.length} chosen item${ready.length>1?'s':''}, ${sar(ready.reduce((s,i)=>s+lineTotal(i),0))}</button>`:''}<button class="btn wide line" style="margin-top:8px;min-height:44px" data-a="draft">Save as draft</button></div>`:'';
+ const fz=!mine?`<div class="card"><b>Shared with you</b><div class="muted">You can see the plan and the board. Only the organiser can change it.</div></div>`:frozen(w)?`<div class="card"><b>Changes are closed</b><div class="muted">Edits and additions close 48 hours before the event. Your plan stays as it is.</div></div>`:'';
+ return head+`<main class="main ${ro(w)?'frozen':''}">${seg}${fz}${t==='plan'?wsPlan(w):t==='summary'?wsSum(w):wsDetails(w)}${foot}</main>`;
+}
+function wsPlan(w){
+ const g=byCat(w),states=needCats(w).map(([c])=>[c,catState(w,c)]);
+ const dn=states.filter(([,x])=>['locked','ordered'].includes(x.k)).length;
+ const op=V.tmp.open||(V.tmp.open={});
+ const complete=states.length&&dn===states.length,sug=suggFor(w).filter(c=>!states.some(([s])=>s===c)),rest=CATS.map(([c])=>c).filter(c=>!states.some(([s])=>s===c)&&!sug.includes(c)&&!(c==='halls'&&w.loc?.kind==='home')),pk=!complete&&PKGS.find(p=>p.type===w.type);
+ const chip=(c,solid)=>`<button type="button" style="${solid?`background:${TINT[c]};border-color:transparent;color:${INK[c]}`:''}" data-a="addneed" data-v="${c}">+ ${NEED[c]}</button>`;
+ return (complete?sumBoard(w):'')+(states.length?`<div class="prog"><span class="big" style="color:${complete?'#1f7a45':'#3a3845'}">${dn}/${states.length}</span><b>decided</b></div>
+ <div class="segbar" aria-hidden="true">${states.map(([,x])=>`<i style="background:${x.k==='none'?'#e6e6e6':ST[x.k].c}"></i>`).join('')}</div>${ro(w)?'':`<p class="muted" style="margin:-6px 0 12px;font-size:13px">Changes are open until ${fmtDate(minus2(w.date))}</p>`}`:`<h3 style="font-size:26px;margin:4px 0 4px">What do you need?</h3><p class="muted" style="margin:0 0 12px">Every event is different. Add only what this one needs.</p>`)+`
+ <div class="card" style="background:${evc(w)[0]}"><div class="locrow">${ico(I.pin)}<div class="grow"><b>${w.loc?.kind==='home'?esc(w.loc.label):'Hall'}</b><div class="muted">${locText(w)}</div>${w.loc?.kind==='home'?`<a class="link mute" href="${esc(mapUrl(w.loc))}" target="_blank" rel="noopener">Open in Maps</a>`:''}</div></div>${budgetBar(w)}</div>
+ ${states.map(([c,x])=>{const k=x.k,l=g[c]||[],open=l.filter(i=>!i.ordered),exp=k!=='none'&&(op[c]!==undefined?op[c]:['cmp','one'].includes(k));
+  const cls=['locked','ordered'].includes(k)?'on':k==='none'?'':'half';
+  const sub=k==='none'?'Tap to add':k==='cmp'?`${open.length} options to compare`:k==='one'?esc(prod(open[0].pid).name)+', tap ✓ to choose':esc(x.t.replace(/^Chosen: /,''));
+  return `<div class="nitem"${k==='none'?' style="display:flex;align-items:center"':''}>${needRow(w,c,x,k==='none'?`data-a="browsefor" data-v="${w.id}" data-c="${c}"`:`data-a="need" data-v="${c}"`)}${k==='none'?`<button class="ghostx" data-a="rmneed" data-v="${c}" aria-label="Remove ${NEED[c]}">${ico(I.x)}</button>`:''}
+  ${exp?`<div class="nbody">${l.map(i=>{const p=prod(i.pid),xi=w.items.indexOf(i),o=i.ordered&&S.orders.find(z=>z.id===i.ordered);
+   if(i.ordered)return `<div class="opt-item" ${o?`data-a="otrack" data-v="${o.id}" role="button" tabindex="0"`:''}>${thumb(p,44)}<div class="grow"><b style="font-size:14px;display:block">${esc(p.name)}</b><div class="muted">${esc(user(p.prov).name)} · ${sar(lineTotal(i))}</div></div><span class="pill blue">${o?STEPN[o.status]:'Ordered'}</span></div>`;
+   return `<div class="opt-item ${i.locked?'locked':''}" style="${k==='locked'&&!i.locked?'opacity:.55':''}"><div data-a="prod" data-v="${p.id}" role="button" tabindex="0" aria-label="${esc(p.name)}">${thumb(p,44)}</div><div class="grow"><b style="font-size:14px;display:block;line-height:1.3">${esc(p.name)}</b><div class="muted">${esc(user(p.prov).name)} · ${stars(p)}</div>${p.cap&&(w.guests||0)>p.cap?`<div class="muted" style="font-size:13px">Fits up to ${p.cap} guests, you expect ${w.guests}</div>`:''}<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;flex-wrap:wrap"><span class="price" style="font-size:14px">${sar(lineTotal(i))}</span><div class="qty"><button data-a="wq" data-v="${xi}" data-d="-1" aria-label="Less">−</button><span>${i.qty}</span><button data-a="wq" data-v="${xi}" data-d="1" aria-label="More">+</button></div></div>${open.length>1?`<label class="cmpck"><input type="checkbox" data-a="csel" data-v="${xi}" ${(V.tmp.sel||[]).includes(xi)?'checked':''}><span>Select to compare</span></label>`:''}</div><div style="display:flex;flex-direction:column;align-items:center;gap:2px"><button class="lockb" data-a="lock" data-v="${xi}" aria-pressed="${!!i.locked}" aria-label="${i.locked?'Undo choice':'Choose this option'}">${ico(i.locked?I.lock:I.unlock)}</button><button class="ghostx" data-a="rmi" data-v="${xi}" aria-label="Remove">${ico(I.x)}</button></div></div>`}).join('')}
+   ${k!=='ordered'?`<div style="display:flex;gap:8px;margin-top:8px">${open.length>1?`<button class="btn sm grow" data-a="cmp" data-v="${c}" ${open.filter(i=>(V.tmp.sel||[]).includes(w.items.indexOf(i))).length<2?'disabled':''}>${(()=>{const n=open.filter(i=>(V.tmp.sel||[]).includes(w.items.indexOf(i))).length;return n<2?'Tick 2 to compare':'Compare '+n})()}</button>`:''}<button class="btn sm line grow" data-a="browsefor" data-v="${w.id}" data-c="${c}">+ Another option</button></div>`:''}</div>`:''}</div>`}).join('')}
+ ${sug.length?`<div class="sec"><h3>Suggestions for this event</h3></div><div class="addchips">${sug.map(c=>chip(c,1)).join('')}</div>`:''}
+ ${rest.length?`<div class="sec"><h3>Add-ons</h3></div><div class="addchips">${rest.map(c=>chip(c)).join('')}</div>`:''}
+ ${pk?`<button class="card ev" style="width:100%;text-align:start;margin-top:16px;background:${evc(w)[0]}" data-a="pkg" data-v="${pk.id}"><span class="pklogos">${pkgQty(pk,3).slice(0,3).map(i=>logo(user(prod(i.pid).prov),34)).join('')}</span><div class="grow"><b>Ready package: ${esc(pk.name)}</b><div class="muted">${pk.items.length} services, added in one tap</div></div></button>`:''}`;
+}
+function wsDetails(w){
+ const u=me(),L=w.loc||{kind:'hall'};
+ return `<form id="fWs" novalidate><fieldset ${ro(w)?'disabled':''} style="border:0;padding:0;margin:0;min-width:0">
+  <label class="field"><span>Event name</span><input id="eName" value="${esc(w.name)}"></label>
+  <div style="display:flex;gap:10px"><label class="field grow"><span>Type</span><select id="eType">${TYPES.map(x=>`<option value="${x}" ${x===w.type?'selected':''}>${x}</option>`).join('')}</select></label><label class="field grow"><span>Date</span><input id="eDate" type="date" value="${esc(w.date)}"></label></div>
+  <div style="display:flex;gap:10px"><label class="field grow"><span>Guests (optional)</span><input id="eGuests" inputmode="numeric" value="${esc(w.guests??'')}"></label><label class="field grow"><span>Budget, SAR (optional)</span><input id="eBudget" inputmode="numeric" value="${esc(w.budget??'')}" placeholder="No budget"></label></div>
+  <h3 style="font-size:18px;margin:6px 0 8px">Location</h3>
+  ${locPicker(L,u)}
+  <label class="field"><span>Notes</span><textarea id="eNotes" rows="3" placeholder="Theme, colours, things to remember">${esc(w.notes||'')}</textarea></label>
+  <div class="err" id="eErr"></div>
+  <button class="btn wide">Save changes</button>
+  <button type="button" class="btn wide line" style="margin-top:10px" data-a="delws">Delete event</button>
+ </fieldset></form>`;
+}
+function locPicker(L,u){
+ const kind=V.tmp.lk||L.kind,sel=V.tmp.la??(L.kind==='home'?u.addrs.findIndex(a=>a.address===L.address):-1);
+ return `<div class="opts"><button type="button" class="opt" data-a="lk" data-v="hall" aria-pressed="${kind==='hall'}">A hall<small>Book one on Umnak</small></button><button type="button" class="opt" data-a="lk" data-v="home" aria-pressed="${kind==='home'}">A home or address<small>Yours or someone's</small></button></div>
+ ${kind==='hall'?'<p class="muted" style="margin-top:-4px">Shortlist halls in this event and choose one. The chosen hall becomes the location.</p>':`
+  ${u.addrs.length?`<div class="opts one">${u.addrs.map((a,i)=>`<button type="button" class="opt" data-a="la" data-v="${i}" aria-pressed="${sel===i}">${esc(a.label)}<small>${esc(a.address)}</small></button>`).join('')}<button type="button" class="opt" data-a="la" data-v="-1" aria-pressed="${sel===-1}">+ New address</button></div>`:''}
+  ${sel===-1||!u.addrs.length?`<button type="button" class="btn sm ghost" data-a="locate" style="margin-bottom:10px">Use my current location</button><div class="muted" id="locMsg" style="margin:-4px 0 8px"></div>
+  <label class="field"><span>Name this place</span><input id="nLabel" placeholder="Home, Mum's house..." value="${esc(V.tmp.nl||'')}"></label>
+  <label class="field"><span>Address</span><input id="nAddr" placeholder="Street, district, city" value="${esc(V.tmp.na||(L.kind==='home'&&sel===-1?L.address:''))}"></label>
+  <label style="display:flex;gap:8px;align-items:center;margin:-4px 0 12px;font-size:15px"><input type="checkbox" id="nSave" checked style="width:20px;height:20px"> Save to my addresses</label>`:''}`}`;
+}
+function readLoc(u){
+ const kind=V.tmp.lk||'hall';if(kind==='hall')return {kind:'hall'};
+ const sel=V.tmp.la??-1;
+ if(sel>=0&&u.addrs[sel])return {kind:'home',...u.addrs[sel]};
+ const label=($('#nLabel')?.value||V.tmp.nl||'').trim()||'Address',address=($('#nAddr')?.value||V.tmp.na||'').trim();
+ if(!address&&!V.tmp.geo)return 'Enter the address, or pick a saved one.';
+ const l={kind:'home',label,address:address||`Pinned location (${V.tmp.geo.lat.toFixed(4)}, ${V.tmp.geo.lng.toFixed(4)})`,...(V.tmp.geo||{})};
+ if($('#nSave')?.checked)u.addrs.push({label:l.label,address:l.address,...(V.tmp.geo||{})});
+ return l;
+}
+
+/* ---------- checkout & orders ---------- */
+function vCheckout(){
+ const w=wsOf(V.tmp.ws),items=toOrder(w),u=me(),pay=V.tmp.pay||'apple',ev=items.filter(i=>prod(i.pid).early),er=V.tmp.early||[];
+ const fee=ev.filter(i=>er.includes(i.pid)).reduce((s,i)=>s+prod(i.pid).early,0),t=items.reduce((s,i)=>s+lineTotal(i),0)+fee,provs=[...new Set(items.map(i=>prod(i.pid).prov))];
+ return top('Payment',`${esc(w.name)} · ${provs.length} provider${provs.length>1?'s':''}`,{backBtn:1})+`<form class="main" id="fPay" novalidate>
+  <div class="card">${items.map(i=>`<div class="kv"><span>${esc(prod(i.pid).name)} ×${i.qty}</span><span class="price">${sar(lineTotal(i))}</span></div>`).join('')}</div>
+  <div class="card locrow">${ico(I.pin)}<div><b>Deliver to ${esc(w.loc?.kind==='home'?w.loc.label:locPlain(w))}</b><div class="muted">${w.loc?.kind==='home'?esc(w.loc.address)+' · ':''}${fmtDate(w.date)}</div></div></div>
+  ${ev.length?`<h3 style="font-size:18px;margin:4px 0 4px">Early delivery</h3><p class="muted" style="margin:0 0 8px">These can arrive the day before, on ${fmtDate(minus1(w.date))}, for an extra fee.</p><div class="card">${ev.map(i=>{const p=prod(i.pid);return `<label class="kv" style="align-items:center;cursor:pointer"><span style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-a="early" data-v="${p.id}" ${er.includes(p.id)?'checked':''} style="width:20px;height:20px;accent-color:#3a3845"> ${esc(p.name)}</span><span class="price">+${sar(p.early)}</span></label>`}).join('')}</div>`:''}
+  <h3 style="font-size:18px;margin:4px 0 8px">Pay with</h3>
+  <div class="opts one"><button type="button" class="opt" data-a="pay" data-v="apple" aria-pressed="${pay==='apple'}"><span style="display:inline-flex;align-items:center;gap:2px;direction:ltr">${APPLE}<span>Pay</span></span><small>Face ID or Touch ID</small></button>${u.cards.map((c,i)=>`<button type="button" class="opt" data-a="pay" data-v="card${i}" aria-pressed="${pay==='card'+i}">Card ending ${esc(c.last4)}<small>Expires ${esc(c.exp)}</small></button>`).join('')}
+   <button type="button" class="opt" data-a="pay" data-v="new" aria-pressed="${pay==='new'}">New bank card</button></div>
+  ${pay==='new'?cardFields():''}
+  ${pay.startsWith('card')?`<label class="field"><span>CVV</span><input id="cCvv" inputmode="numeric" maxlength="4" autocomplete="cc-csc" style="max-width:120px"></label>`:''}
+  <div class="err" id="cErr"></div>
+  ${fee?`<div class="kv"><span>Early delivery fee</span><span class="price">${sar(fee)}</span></div>`:''}
+  <div class="sum"><span>Total</span><span>${sar(t)}</span></div>
+  ${pay==='apple'?`<button class="btn wide apay"><span style="display:inline-flex;align-items:center;gap:2px;direction:ltr">${APPLE}<span>Pay</span></span><span>· ${sar(t)}</span></button>`:`<button class="btn wide">Pay ${sar(t)}</button>`}
+  <p class="muted">Only the last four card digits are kept. This prototype takes no real payment.</p>
+ </form>`;
+}
+const cardFields=()=>`<label class="field"><span>Card holder name</span><input id="cName" autocomplete="cc-name"></label><label class="field"><span>Card number</span><input id="cNum" inputmode="numeric" autocomplete="cc-number" placeholder="16 digits"></label><div style="display:flex;gap:10px"><label class="field grow"><span>Expiry (MM/YY)</span><input id="cExp" autocomplete="cc-exp" placeholder="MM/YY"></label><label class="field grow"><span>CVV</span><input id="cCvv" inputmode="numeric" maxlength="4" autocomplete="cc-csc"></label></div>`;
+const trackBar=o=>{const k=STEPS.indexOf(o.status);return `<div class="track">${STEPS.map((s,i)=>`<div class="${i<=k?'on':''}">${STEPN[s]}</div>`).join('')}</div>`};
+const pillFor=s=>`<span class="pill ${s==='delivered'?'ok':s==='rejected'?'bad':'blue'}">${STEPN[s]}</span>`;
+function vOrders(){
+ const l=S.orders.filter(o=>o.cust===me().id).sort((a,b)=>b.created-a.created),groups=[];
+ l.forEach(o=>{const k=o.ws&&wsOf(o.ws)?o.ws:'';let g=groups.find(x=>x.k===k);if(!g)groups.push(g={k,l:[]});g.l.push(o)});
+ groups.sort((a,b)=>(a.k?0:1)-(b.k?0:1));
+ const oc=V.tmp.oc||(V.tmp.oc={});
+ const card=o=>{const pv=user(o.prov);return `<div class="card" style="background:#fff" data-a="otrack" data-v="${o.id}" role="button" tabindex="0"><div class="kv"><span style="display:flex;gap:8px;align-items:center">${logo(pv,32)}<b>${esc(pv.name)}</b></span>${pillFor(o.status)}</div><div class="muted">${o.items.map(i=>esc(i.name)+(i.qty>1?' ×'+i.qty:'')).join(', ')}</div><div class="kv"><span class="muted">${fmtDate(o.date)}</span><span class="price">${sar(o.total)}</span></div>${o.status==='rejected'?'<p class="muted" style="margin:6px 0 0">The provider could not take this order. Card payments are refunded.</p>':trackBar(o)}</div>`};
+ return top('Orders','Track every order from placed to delivered')+`<main class="main">${l.length?groups.map(g=>{const w=g.k&&wsOf(g.k),open=oc[g.k]!==false,tot=g.l.reduce((s,o)=>s+o.total,0),n=g.l.length;
+  return `<section class="ogrp" style="background:${w?evc(w)[0]:'#f4f4f4'}"><button class="ogh" data-a="ogrp" data-v="${g.k}" aria-expanded="${open}"><span class="grow"><b>${w?esc(w.name):'Other orders'}</b><span class="muted" style="display:block;font-size:13px">${w?`${n} ${n>1?'orders':'order'} for this event · ${sar(tot)}`:`${n} ${n>1?'orders':'order'} not linked to an event`}</span></span>${ico(open?I.up:I.down)}</button>${open?g.l.map(card).join(''):''}</section>`}).join(''):`<div class="empty">${ico(I.orders)}<p>No orders yet. Order from inside an event.</p></div>`}</main>`;
+}
+
+/* ---------- shared ---------- */
+function vNotifs(){
+ const l=S.notifs.filter(n=>n.to===me().id);
+ const html=top('Notifications','',{backBtn:1})+`<main class="main">${l.length?l.map(n=>`<div class="notif"><div class="thumb" style="width:40px;height:40px;flex:none">${ico(I.bell)}</div><div class="grow"><span style="font-weight:${n.read?400:700}">${esc(n.text)}</span><div class="muted">${ago(n.t)}</div></div></div>`).join(''):`<div class="empty">${ico(I.bell)}<p>You're all caught up.</p></div>`}</main>`;
+ l.forEach(n=>n.read=true);save();
+ return html;
+}
+function vAccount(){
+ const u=me(),prov=u.role==='provider';
+ return top('Account',prov?esc(CATN[u.cat])+' provider · Maroof '+esc(u.maroof):'Customer')+`<form class="main" id="fAcc" novalidate>
+  <label class="field"><span>${prov?'Business name':'Full name'}</span><input id="aName" value="${esc(u.name)}"></label>
+  <label class="field"><span>Email (optional)</span><input id="aEmail" type="email" value="${esc(u.email)}"></label>
+  <label class="field"><span>Phone number</span><input id="aPhone" inputmode="tel" value="${esc(u.phone)}"></label>
+  <div class="err" id="aErr"></div>
+  <button class="btn wide">Save changes</button>
+  ${prov?'':`<button type="button" class="card ev" style="width:100%;text-align:start;margin-top:16px" data-a="savedv"><div class="thumb" style="width:44px;height:44px;background:#fff">${ico(I.saved)}</div><div class="grow"><b>Saved</b><div class="muted">${(u.saved||[]).length} places and services</div></div></button>
+  <div class="sec"><h3>Saved addresses</h3></div>
+  ${u.addrs.length?`<div class="card">${u.addrs.map((a,i)=>`<div class="row-item"><div class="grow"><b>${esc(a.label)}</b><div class="muted">${esc(a.address)}</div></div><button type="button" class="btn sm line" data-a="rmaddr" data-v="${i}">Remove</button></div>`).join('')}</div>`:'<p class="muted">Addresses you add to events are saved here.</p>'}
+  <div class="sec"><h3>Payment cards</h3><button type="button" class="link" data-a="addcard">+ Add card</button></div>
+  ${u.cards.length?`<div class="card">${u.cards.map((c,i)=>`<div class="row-item"><div class="grow"><b>Card ending ${esc(c.last4)}</b><div class="muted">${esc(c.name)} · exp ${esc(c.exp)}</div></div><button type="button" class="btn sm line" data-a="rmcard" data-v="${i}">Remove</button></div>`).join('')}</div>`:'<p class="muted">No saved cards.</p>'}`}
+  <div class="sec"><h3>Language</h3></div><div class="seg"><button type="button" data-a="lang" data-v="en" aria-pressed="${LANG==='en'}">English</button><button type="button" data-a="lang" data-v="ar" aria-pressed="${LANG==='ar'}">العربية</button></div>
+  <button type="button" class="btn wide line" style="margin-top:8px" data-a="logout">Log out</button>
+  <p style="text-align:center"><button type="button" class="link" data-a="reset">Reset demo data</button></p>
+ </form>`;
+}
+
+/* ---------- provider ---------- */
+function vPOrders(){
+ const u=me(),all=S.orders.filter(o=>o.prov===u.id).sort((a,b)=>b.created-a.created);
+ const groups={new:all.filter(o=>o.status==='pending'),active:all.filter(o=>['accepted','preparing','ready'].includes(o.status)),done:all.filter(o=>['delivered','rejected'].includes(o.status))};
+ const f=V.ofilter==='active'&&groups.new.length?'new':V.ofilter;V.ofilter=f;
+ const next={accepted:['preparing','Start preparing'],preparing:['ready','Mark ready'],ready:['delivered','Mark delivered']};
+ return top(esc(u.name),`${groups.new.length} new · ${groups.active.length} in progress`)+`<main class="main">
+  <div class="seg">${[['new','New'],['active','In progress'],['done','Done']].map(([k,n])=>`<button data-a="of" data-v="${k}" aria-pressed="${f===k}">${n} (${groups[k].length})</button>`).join('')}</div>
+  ${groups[f].length?groups[f].map(o=>{const c=user(o.cust);return `<div class="card"><div class="kv"><b>${esc(c.name)}</b>${pillFor(o.status)}</div>
+   ${o.items.map(i=>`<div class="kv"><span>${esc(i.name)} ×${i.qty}${i.early?' · Early delivery':''}</span><span class="price">${sar(i.price*i.qty)}</span></div>`).join('')}
+   ${o.fee?`<div class="kv"><span>Early delivery fee</span><span class="price">${sar(o.fee)}</span></div>`:''}${o.items.some(i=>i.early)?`<div class="muted">Early delivery: ${fmtDate(minus1(o.date))}</div>`:''}
+   <div class="muted">Needed ${fmtDate(o.date)} · ${payTxt(o)}</div>
+   ${o.where?`<div class="muted">Deliver to: ${esc(o.where)}</div>`:''}
+   <div class="sum" style="font-size:16px;margin:6px 0 0"><span>Total</span><span>${sar(o.total)}</span></div>
+   ${o.status==='pending'?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm grow" data-a="oset" data-v="${o.id}" data-s="accepted">Accept</button><button class="btn sm line grow" data-a="oset" data-v="${o.id}" data-s="rejected">Reject</button></div>`:next[o.status]?`<button class="btn sm wide" style="margin-top:10px" data-a="oset" data-v="${o.id}" data-s="${next[o.status][0]}">${next[o.status][1]}</button>`:''}
+   </div>`}).join(''):`<div class="empty">${ico(I.orders)}<p>No orders here.</p></div>`}
+ </main>`;
+}
+function vPProducts(){
+ const l=S.products.filter(p=>p.prov===me().id);
+ return top('My products',`${l.length} listed in ${esc(CATN[me().cat])}`)+`<main class="main">
+  <button class="btn wide" data-a="pedit" data-v="">+ Add product</button><div style="height:14px"></div>
+  ${l.length?`<div class="card">${l.map(p=>`<div class="row-item">${thumb(p)}<div class="grow"><b style="font-size:15px">${esc(p.name)}</b><div class="muted">${sar(p.price)} · ★ ${p.rating.toFixed(1)}</div></div><button class="btn sm line" data-a="pedit" data-v="${p.id}">Edit</button></div>`).join('')}</div>`:`<div class="empty">${ico(I.box)}<p>No products yet.</p></div>`}
+ </main>`;
+}
+function vPEdit(){
+ const p=V.tmp.pid?prod(V.tmp.pid):null,img=V.tmp.img!==undefined?V.tmp.img:p?.img;
+ return top(p?'Edit product':'Add product','',{backBtn:1})+`<form class="main" id="fProd" novalidate>
+  <label class="photo-drop" for="pPhoto">${img?`<img src="${esc(img)}" alt="Product photo">`:'<span>Tap to upload a photo<br>(JPG or PNG)</span>'}</label><input id="pPhoto" type="file" accept="image/*" class="sr">
+  <div style="height:12px"></div>
+  <label class="field"><span>Product name</span><input id="pName" value="${esc(p?.name||'')}"></label>
+  <label class="field"><span>Price (SAR)</span><input id="pPrice" inputmode="decimal" value="${esc(p?.price??'')}"></label>
+  <label class="field"><span>Category</span><select id="pCat">${CATS.map(([k,n])=>`<option value="${k}" ${(p?.cat||me().cat)===k?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label style="display:flex;gap:8px;align-items:center;margin:-2px 0 12px;font-size:15px"><input type="checkbox" id="pPer" ${p?.perGuest?'checked':''} style="width:20px;height:20px"> Priced per guest</label>
+  <label class="field"><span>Description</span><textarea id="pDesc" rows="3">${esc(p?.desc||'')}</textarea></label>
+  <div class="err" id="pErr"></div>
+  <button class="btn wide">${p?'Save product':'Add product'}</button>
+  ${p?`<button type="button" class="btn wide line" style="margin-top:10px" data-a="pdel">Remove product</button>`:''}
+ </form>`;
+}
+
+/* ---------- modals ---------- */
+function mWs(){
+ const t=V.tmp.wz,st=t.step,u=me();
+ const body=[
+  `<h3>Name your event</h3><p class="muted">Give this occasion a name you will recognise.</p><label class="field"><span class="sr">Event name</span><input id="wzName" value="${esc(t.name)}" placeholder="For example: Sara's graduation"></label>`,
+  `<h3>What kind of event?</h3><div class="opts">${TYPES.map(x=>`<button type="button" class="opt" data-a="wzt" data-v="${x}" aria-pressed="${t.type===x}">${x}</button>`).join('')}</div>`,
+  `<h3>When, and how many?</h3><label class="field"><span>Date</span><input id="wzDate" type="date" min="${addDays(2)}" value="${esc(t.date)}"></label><label class="field"><span>Guests (optional)</span><input id="wzGuests" inputmode="numeric" value="${esc(t.guests)}" placeholder="About how many?"></label>`,
+  `<h3>Where will it be?</h3>${locPicker({kind:V.tmp.lk||'hall'},u)}`,
+  `<h3>Budget (optional)</h3><p class="muted">Set one and we will tell you when your plan goes over it. Leave it empty to plan without a budget.</p><label class="field"><span class="sr">Budget in SAR, optional</span><input id="wzBudget" inputmode="numeric" placeholder="No budget" value="${esc(t.budget)}"></label><div class="opts">${[5000,10000,20000,50000].map(b=>`<button type="button" class="opt" data-a="wzb" data-v="${b}" aria-pressed="${t.budget!==''&&+t.budget===b}">${sar(b)}</button>`).join('')}<button type="button" class="opt" data-a="wzb" data-v="" aria-pressed="${t.budget===''}" style="grid-column:1/-1">No budget</button></div>`
+ ][st];
+ return `<div class="overlay" data-a="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="New event"><div class="steps">${[0,1,2,3,4].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div>${body}<div class="err" id="wzErr"></div><div style="display:flex;gap:10px"><button class="btn line" data-a="wzback">${st?'Back':'Cancel'}</button><button class="btn grow" data-a="wznext">${st===4?'Create event':'Next'}</button></div></div></div>`;
+}
+function mCmp(){
+ const w=wsOf(V.tmp.ws),c=V.tmp.cmp,all=(byCat(w)[c]||[]).filter(i=>!i.ordered),pk=all.filter(i=>(V.tmp.sel||[]).includes(w.items.indexOf(i))),l=pk.length>1?pk:all;
+ const minP=Math.min(...l.map(lineTotal)),maxR=Math.max(...l.map(i=>prod(i.pid).rating));
+ return `<div class="overlay" data-a="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="Compare"><h3>Compare ${NEED[c].toLowerCase()}</h3><p class="muted">Choose the one you want. You can choose more than one if you need both.</p>
+ <table class="cmp"><thead><tr><th>Option</th><th style="text-align:end">Total</th><th style="text-align:end">Rating</th><th></th></tr></thead><tbody>
+ ${l.map(i=>{const p=prod(i.pid),k=w.items.indexOf(i);return `<tr><td><b>${esc(p.name)}</b><div class="muted">${esc(user(p.prov).name)}${i.qty>1?' · ×'+i.qty:''}</div>${lineTotal(i)===minP?'<span class="pill ok">Lowest price</span> ':''}${p.rating===maxR?'<span class="pill">Top rated</span>':''}</td><td class="n price">${sar(lineTotal(i))}</td><td class="n">${stars(p)}<div class="muted">${p.reviews}</div></td><td class="n"><button class="lockb" data-a="lock" data-v="${k}" aria-pressed="${!!i.locked}" aria-label="${i.locked?'Undo choice':'Choose'} ${esc(p.name)}">${ico(i.locked?I.lock:I.unlock)}</button></td></tr>`}).join('')}
+ </tbody></table><button class="btn wide" style="margin-top:14px" data-a="closebtn">Done</button></div></div>`;
+}
+function mDone(){
+ const w=wsOf(V.tmp.ws);if(!w)return '';
+ const dots=[...Array(12)].map((_,k)=>{const a=k/12*Math.PI*2,r=110+(k%3)*18;return `<i style="--x:${(Math.cos(a)*r).toFixed(0)}px;--y:${(Math.sin(a)*r).toFixed(0)}px;background:${['#1f9d55','#7fd1a0','#111'][k%3]}"></i>`}).join('');
+ return `<div class="done" role="dialog" aria-modal="true" aria-label="Event created"><div style="position:relative;display:grid;place-items:center"><span class="burst" style="position:absolute;left:50%;top:50%">${dots}</span><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="halo" cx="50" cy="50" r="46"/><circle class="ring" cx="50" cy="50" r="46"/><path class="tick" d="M30 52l13 13 27-29"/></svg></div>
+ <h2>Event created</h2><p class="muted" style="font-size:16px;margin:0">${esc(w.name)} · ${fmtDate(w.date)}</p><p style="margin:4px 0 14px;max-width:300px">You're off to a great start. Next, add a venue, food and anything else you need.</p>
+ <button class="btn wide" style="max-width:320px" data-a="closebtn">Open my event</button></div>`;
+}
+function mOrder(){const o=S.orders.find(x=>x.id===V.tmp.oid);if(!o)return '';const pv=user(o.prov),w=o.ws&&wsOf(o.ws);
+ return `<div class="overlay" data-a="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="Order"><div class="ev">${logo(pv,52)}<div class="grow"><h3 style="margin:0">${esc(pv.name)}</h3><div class="muted">${w?esc(w.name)+' · ':''}${fmtDate(o.date)}</div></div>${pillFor(o.status)}</div>
+ ${o.status==='rejected'?'<p class="muted">The provider could not take this order. Card payments are refunded.</p>':trackBar(o)}
+ <div class="card" style="margin-top:12px">${o.items.map(i=>`<div class="kv"><span>${esc(i.name)} ×${i.qty}${i.early?' · Early delivery':''}</span><span class="price">${sar(i.price*i.qty)}</span></div>`).join('')}${o.fee?`<div class="kv"><span>Early delivery fee</span><span class="price">${sar(o.fee)}</span></div>`:''}<div class="kv" style="font-weight:700"><span>Total</span><span>${sar(o.total)}</span></div></div>
+ ${o.where?`<div class="muted">Deliver to: ${esc(o.where)}</div>`:''}<div class="muted">${payTxt(o)}</div>
+ <button class="btn wide" style="margin-top:14px" data-a="closebtn">Done</button></div></div>`}
+function mShare(){const w=wsOf(V.tmp.ws),link='https://umnak.app/e/'+w.id;
+ return `<div class="overlay" data-a="close"><form class="sheet" id="fShare" novalidate role="dialog" aria-modal="true" aria-label="Share event"><h3>Share this event</h3><p class="muted">Everyone you add can see the plan and the summary board. Only you can change it.</p>
+ <div class="card" style="display:flex;gap:8px;align-items:center;padding:8px;padding-inline-start:14px"><span class="grow" style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start">${link}</span><button type="button" class="btn sm" data-a="copylink" data-v="${link}">Copy link</button></div>
+ <div class="sec" style="margin-top:6px"><h3 style="font-size:17px">People</h3></div>
+ ${(w.shared||[]).map((p,i)=>`<div class="row-item"><span class="av" style="margin:0;background:#f2f2f2;box-shadow:none">${esc(tr(p.name).trim()[0]||'?')}</span><div class="grow"><b>${esc(p.name)}</b><div class="muted"><bdi dir="ltr">${esc(p.phone)}</bdi></div></div><button type="button" class="btn sm line" data-a="unshare" data-v="${i}">Remove</button></div>`).join('')||'<p class="muted">No one yet.</p>'}
+ <div style="display:flex;gap:8px;margin-top:10px"><label class="field grow"><span>Name</span><input id="shName" autocomplete="off"></label><label class="field grow"><span>Mobile number</span><input id="shPhone" inputmode="tel" placeholder="05X XXX XXXX" style="direction:ltr"></label></div>
+ <div class="err" id="shErr"></div><div style="display:flex;gap:10px"><button type="button" class="btn line" data-a="closebtn">Done</button><button class="btn grow">Add person</button></div></form></div>`}
+function mCover(){const w=wsOf(V.tmp.ws);
+ return `<div class="overlay" data-a="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="Header style"><h3>Header style</h3><p class="muted">Pick a colour, or add a photo for inspiration.</p>
+ <div class="swatches">${COVERS.map((c,i)=>`<button type="button" class="sw" style="background:${c}" data-a="setcol" data-v="${c}" aria-pressed="${!w.cover&&evc(w)[0]===c}" aria-label="Colour ${i+1}"></button>`).join('')}</div>
+ <label class="btn wide ghost" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px" for="coverIn">${ico(CI.photo)}<span>${w.cover?'Change photo':'Add inspiration photo'}</span></label><input type="file" id="coverIn" accept="image/*" class="sr">
+ ${w.cover?`<button type="button" class="btn wide line" style="margin-top:10px" data-a="rmcover">Remove photo</button>`:''}
+ <button type="button" class="btn wide" style="margin-top:10px" data-a="closebtn">Done</button></div></div>`}
+function mDel(){const w=wsOf(V.tmp.del);if(!w)return '';
+ return `<div class="overlay" data-a="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="Delete event"><h3>Delete this event?</h3><p class="muted"><b>${esc(w.name)}</b> · ${fmtDate(w.date)}</p><p class="muted">This removes the plan and its choices. Orders already placed stay active.</p><div style="display:flex;gap:10px;margin-top:12px"><button class="btn line grow" data-a="closebtn">Cancel</button><button class="btn grow" style="background:#b3413c" data-a="delok" data-v="${w.id}">Delete</button></div></div></div>`}
+function mReview(){const w=wsOf(V.tmp.rev);if(!w)return '';const r=toOrder(w),has=chosen(w).length;
+ return `<div class="overlay" data-a="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="Review and confirm"><h3>Review and confirm</h3>${has?sumBoard(w):`<p class="muted">Nothing chosen yet. Choose options in the plan and they will appear here.</p>`}
+ ${r.length?`<button class="btn wide" data-a="revpay" data-v="${w.id}">Confirm and pay, ${sar(r.reduce((s,i)=>s+lineTotal(i),0))}</button>`:has?`<p class="muted" style="text-align:center">Everything here is already ordered.</p>`:`<button class="btn wide" data-a="ws" data-v="${w.id}">Open plan</button>`}
+ <button class="btn wide line" style="margin-top:10px" data-a="closebtn">Cancel</button></div></div>`}
+function mCard(){
+ return `<div class="overlay" data-a="close"><form class="sheet" id="fCard" novalidate role="dialog" aria-modal="true" aria-label="Add card"><h3>Add a card</h3>${cardFields()}<div class="err" id="cErr"></div><div style="display:flex;gap:10px"><button type="button" class="btn line" data-a="closebtn">Cancel</button><button class="btn grow">Save card</button></div></form></div>`;
+}
+
+/* ---------- render ---------- */
+const VIEWS={start:vStart,pkgs:vPkgs,pkg:vPkg,login:vLogin,otp:vOtp,signup:vSignup,brands:vBrands,home:vHome,list:vList,saved:vSaved,product:vProduct,events:vEvents,ws:vWs,checkout:vCheckout,orders:vOrders,notifs:vNotifs,account:vAccount,porders:vPOrders,pproducts:vPProducts,pedit:vPEdit};
+function render(){
+ const authed=!!S.session&&me();
+ if(!authed&&!['login','otp','signup'].includes(V.view))V.view='login';
+ const app=$('#app'),y=$('.main')?.scrollTop||0,keep=V.keepScroll;V.keepScroll=false;
+ app.innerHTML=VIEWS[V.view]()+(authed&&V.view!=='start'?tabs():'')+(V.modal==='ws'?mWs():V.modal==='card'?mCard():V.modal==='cmp'?mCmp():V.modal==='done'?mDone():V.modal==='order'?mOrder():V.modal==='share'?mShare():V.modal==='cover'?mCover():V.modal==='del'?mDel():V.modal==='review'?mReview():'');
+ if(keep&&$('.main'))$('.main').scrollTop=y;
+ const m=app.querySelector('.overlay input:not([type=checkbox])');if(m&&!keep)m.focus();
+}
+const rerender=()=>{V.keepScroll=true;render()};
+
+function checkCard(){
+ const name=$('#cName').value.trim(),num=$('#cNum').value.replace(/\D/g,''),exp=$('#cExp').value.trim(),cvv=$('#cCvv').value.trim();
+ if(!name)return 'Enter the card holder name.';
+ if(num.length<15||num.length>16)return 'Card number should be 15 or 16 digits.';
+ const m=exp.match(/^(\d{2})\s*\/\s*(\d{2})$/);if(!m||+m[1]<1||+m[1]>12)return 'Expiry should look like 09/28.';
+ const n=new Date();if(2000+ +m[2]<n.getFullYear()||(2000+ +m[2]===n.getFullYear()&&+m[1]<n.getMonth()+1))return 'This card has expired.';
+ if(!/^\d{3,4}$/.test(cvv))return 'CVV should be 3 or 4 digits.';
+ return {last4:num.slice(-4),name,exp:m[1]+'/'+m[2]};
+}
+const phoneOk=p=>/^05\d{8}$/.test(p);
+function budgetAlert(w,before){
+ if(!w.budget)return false;const t=planned(w);
+ if(t>w.budget&&before<=w.budget){notify(me().id,`${w.name}: your plan is now ${sar(t-w.budget)} above the ${sar(w.budget)} budget.`);toast(`Note: ${sar(t-w.budget)} above your budget`);return true}
+ return false;
+}
+function grabWz(){const t=V.tmp.wz;const g=id=>$(id)?.value;if($('#wzName'))t.name=g('#wzName');if($('#wzDate'))t.date=g('#wzDate');if($('#wzGuests'))t.guests=g('#wzGuests').replace(/\D/g,'');if($('#wzBudget'))t.budget=g('#wzBudget').replace(/[^\d.]/g,'');grabAddr()}
+function grabAddr(){if($('#nAddr')){V.tmp.na=$('#nAddr').value;V.tmp.nl=$('#nLabel').value}}
+function addItem(w,pid,qty){const before=planned(w),c=prod(pid).cat,it=w.items.find(i=>i.pid===pid&&!i.ordered);
+ if(it)it.qty+=qty;else w.items.push({pid,qty,locked:false});
+ w.needs=[...new Set([...(w.needs||[]),c])];
+ const n=w.items.filter(i=>!i.ordered&&prod(i.pid)?.cat===c).length;
+ return budgetAlert(w,before)?null:(n>1?`Added to ${w.name}. ${n} ${NEED[c].toLowerCase()} options to compare.`:`Added to ${w.name}`)}
+
+/* ---------- events ---------- */
+const app=$('#app');
+const SW={el:null,x:0,y:0,dx:0,drag:false,moved:false,base:0};
+app.addEventListener('pointerdown',e=>{const f=e.target.closest('.evfront');if(!f)return;SW.el=f;SW.x=e.clientX;SW.y=e.clientY;SW.dx=0;SW.drag=false;const m=(f.style.transform||'').match(/-?\d+/);SW.base=m?+m[0]:0});
+app.addEventListener('pointermove',e=>{if(!SW.el)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;if(!SW.drag){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){SW.drag=true;SW.el.style.transition='none';try{SW.el.setPointerCapture(e.pointerId)}catch(err){}}else if(Math.abs(dy)>8){SW.el=null;return}}
+ if(SW.drag){SW.dx=Math.max(-110,Math.min(110,SW.base+dx));SW.el.style.transform=`translateX(${SW.dx}px)`}});
+const swEnd=()=>{if(!SW.el)return;const f=SW.el;SW.el=null;f.style.transition='';if(!SW.drag)return;SW.moved=true;setTimeout(()=>SW.moved=false,350);
+ const to=SW.dx>55?96:SW.dx<-55?-96:0;document.querySelectorAll('.evfront.open').forEach(o=>{if(o!==f){o.classList.remove('open');o.style.transform=''}});f.style.transform=to?`translateX(${to}px)`:'';f.classList.toggle('open',!!to)};
+app.addEventListener('pointerup',swEnd);app.addEventListener('pointercancel',swEnd);
+app.addEventListener('click',e=>{
+ if(SW.moved&&e.target.closest('.evfront')){SW.moved=false;e.preventDefault();e.stopPropagation();return}
+ const b=e.target.closest('[data-a]');if(!b)return;
+ if(!b.closest('.evact'))document.querySelectorAll('.evfront.open').forEach(f=>{f.classList.remove('open');f.style.transform=''});
+ const a=b.dataset.a,v=b.dataset.v;
+ if(a==='close'&&e.target!==b)return;
+ if(b.tagName==='BUTTON'&&b.type!=='submit'||a==='close')e.preventDefault();
+ const u=me();
+ if(V.view==='ws'&&['wq','rmi','lock','addneed','rmneed','browsefor','checkout','pkg','need','csel'].includes(a)&&a!=='need'&&ro(wsOf(V.tmp.ws)||{date:'2999-01-01',owner:me()?.id}))return toast(wsOf(V.tmp.ws)?.owner!==me().id?'Only the organiser can change this event.':'Changes close 48 hours before the event.');
+ switch(a){
+ case 'back':return back();
+ case 'tab':return tab(v);
+ case 'go':return go(v);
+ case 'demo':$('#lPhone').value=v.replace(/^0/,'');return $('#fLogin').requestSubmit();
+ case 'resend':V.tmp.code=newCode();render();return toast('New code sent');
+ case 'savedv':return go('saved');
+ case 'brand':return go('list',{prov:v,target:V.tmp.target});
+ case 'brands':return go('brands');
+ case 'role':V.tmp.role=v;return render();
+ case 'notifs':return go('notifs');
+ case 'list':return go('list',{cat:v,vt:b.dataset.vt,target:V.tmp.target});
+ case 'vt':V.tmp.vt=v||undefined;return render();
+ case 'save':{u.saved=u.saved||[];const i=u.saved.indexOf(v);i>=0?u.saved.splice(i,1):u.saved.unshift(v);save();rerender();return toast(i>=0?'Removed from saved':'Saved')}
+ case 'prod':{const tg=V.tmp.target||(V.view==='ws'?V.tmp.ws:undefined);const w=tg&&wsOf(tg),p=prod(v);return go('product',{pid:v,qty:p.perGuest&&w?.guests?w.guests:1,target:tg})}
+ case 'pq':V.tmp.qty=Math.max(1,(V.tmp.qty||1)+ +v);return rerender();
+ case 'addws':{const w=wsOf(V.tmp.target||$('#pTarget')?.value);const m=addItem(w,V.tmp.pid,V.tmp.qty||1);save();openEvent(w.id);if(m)toast(m);return}
+ case 'newws':{const pk=b.dataset.k&&PKGS.find(x=>x.id===b.dataset.k);V.tmp.pkgk=pk?pk.id:null;V.modal='ws';V.tmp.wz={step:0,name:'',type:pk?pk.type:'',date:addDays(30),guests:pk?String(V.tmp.g||50):'',budget:''};}V.tmp.lk='hall';V.tmp.la=undefined;V.tmp.na='';V.tmp.nl='';V.tmp.geo=null;return render();
+ case 'closebtn':case 'close':V.modal=null;return rerender();
+ case 'wzt':V.tmp.wz.type=v;return render();
+ case 'wzb':V.tmp.wz.budget=v;return render();
+ case 'lk':grabAddr();V.tmp.lk=v;if(V.tmp.la===undefined)V.tmp.la=u.addrs.length?0:-1;return rerender();
+ case 'la':grabAddr();V.tmp.la=+v;return rerender();
+ case 'locate':{const msg=$('#locMsg');msg.textContent='Finding you...';const fail=()=>{const el=$('#locMsg');if(el)el.textContent='Location is not available here. Type the address instead.'};
+  try{navigator.geolocation.getCurrentPosition(p=>{V.tmp.geo={lat:p.coords.latitude,lng:p.coords.longitude};const el=$('#locMsg');if(el)el.textContent=`Pinned at ${V.tmp.geo.lat.toFixed(4)}, ${V.tmp.geo.lng.toFixed(4)}. Add a street name so providers can find it.`},fail,{timeout:8000})}catch(err){fail()}
+  return}
+ case 'wzback':{const t=V.tmp.wz;if(!t.step){V.modal=null;return render()}grabWz();t.step--;return render()}
+ case 'wznext':{const t=V.tmp.wz;grabWz();
+  const err=[!t.name.trim()&&'Please enter a name.',!t.type&&'Choose the kind of event.',(!t.date||t.date<addDays(2))&&'Pick a date at least 2 days away. Changes close 48 hours before an event.',null,t.budget!==''&&!(+t.budget>0)&&'Enter a budget above zero, or choose No budget.'][t.step];
+  if(err){$('#wzErr').textContent=err;return}
+  if(t.step===3){const l=readLoc(u);if(typeof l==='string'){$('#wzErr').textContent=l;return}t.loc=l}
+  if(t.step<4){t.step++;return render()}
+  const w={id:uid('w'),owner:u.id,name:t.name.trim(),type:t.type,date:t.date,guests:t.guests?+t.guests:null,budget:t.budget===''?null:+t.budget,loc:t.loc,notes:'',needs:[],items:[]};
+  S.ws.push(w);
+  if(V.view==='product')addItem(w,V.tmp.pid,V.tmp.qty||1);
+  if(V.view==='pkg'&&V.tmp.pkgk)applyPkg(w,PKGS.find(x=>x.id===V.tmp.pkgk),w.guests||V.tmp.g||50);
+  save();openEvent(w.id);V.modal='done';render();return}
+ case 'ws':return go('ws',{ws:v,etab:'plan'});
+ case 'etab':V.tmp.etab=v;V.tmp.lk=undefined;V.tmp.la=undefined;V.tmp.geo=null;V.tmp.na='';V.tmp.nl='';return render();
+ case 'browsefor':return b.dataset.c?go('list',{cat:b.dataset.c,target:v}):go('home',{target:v});
+ case 'lock':{const w=wsOf(V.tmp.ws),it=w.items[+v],before=planned(w);it.locked=!it.locked;budgetAlert(w,before);save();rerender();return toast(it.locked?'Chosen: '+prod(it.pid).name:'Choice removed')}
+ case 'cmp':V.modal='cmp';V.tmp.cmp=v;return rerender();
+ case 'need':{const op=V.tmp.open||(V.tmp.open={});const k=catState(wsOf(V.tmp.ws),v).k;const cur=op[v]!==undefined?op[v]:['cmp','one'].includes(k);op[v]=!cur;return rerender()}
+ case 'wq':{const w=wsOf(V.tmp.ws),it=w.items[+v],before=planned(w);it.qty=Math.max(1,it.qty+ +b.dataset.d);budgetAlert(w,before);save();return rerender()}
+ case 'rmi':{const w=wsOf(V.tmp.ws);V.tmp.sel=[];w.items.splice(+v,1);save();rerender();return toast('Removed from event')}
+ case 'delws':S.ws=S.ws.filter(x=>x.id!==V.tmp.ws);save();toast('Event deleted');return tab('events');
+ case 'checkout':return go('checkout',{ws:V.tmp.ws,pay:null});
+ case 'pay':V.tmp.pay=v;return rerender();
+ case 'of':V.ofilter=v;return render();
+ case 'oset':{const o=S.orders.find(x=>x.id===v);o.status=b.dataset.s;
+  const msg={accepted:'accepted your order',rejected:'could not accept your order',preparing:'started preparing your order',ready:'says your order is ready',delivered:'delivered your order'}[o.status];
+  if(o.status==='rejected'&&o.ws){const w=wsOf(o.ws);if(w)w.items.forEach(i=>{if(i.ordered===o.id){delete i.ordered;i.locked=false}})}
+  notify(o.cust,`${u.name} ${msg} (${o.items.map(i=>i.name).join(', ')}).`);save();render();return toast('Order '+STEPN[o.status].toLowerCase()+'. Customer notified.')}
+ case 'pedit':return go('pedit',{pid:v||null});
+ case 'pdel':S.products=S.products.filter(p=>p.id!==V.tmp.pid);save();toast('Product removed');return back();
+ case 'addcard':V.modal='card';return rerender();
+ case 'rmcard':u.cards.splice(+v,1);save();return rerender();
+ case 'rmaddr':u.addrs.splice(+v,1);save();return rerender();
+ case 'logout':S.session=null;save();V=freshV();return render();
+ case 'reset':return resetAll();
+ case 'evdel':V.modal='del';V.tmp.del=v;return rerender();
+ case 'delok':S.ws=S.ws.filter(x=>x.id!==v);save();V.modal=null;rerender();return toast('Event deleted');
+ case 'evdone':V.modal='review';V.tmp.rev=v;return rerender();
+ case 'revpay':V.modal=null;openEvent(v);return go('checkout',{ws:v,pay:null});
+ case 'draft':{const w=wsOf(V.tmp.ws);w.draft=true;save();tab('events');return toast('Saved as draft. You can finish it any time.')}
+ case 'otrack':V.modal='order';V.tmp.oid=v;return rerender();
+ case 'ogrp':{const oc=V.tmp.oc||(V.tmp.oc={});oc[v]=oc[v]===false;return rerender()}
+ case 'csel':{const s=V.tmp.sel||(V.tmp.sel=[]),k=+v,j=s.indexOf(k);j>=0?s.splice(j,1):s.push(k);return rerender()}
+ case 'early':{const s=V.tmp.early||(V.tmp.early=[]),j=s.indexOf(v);j>=0?s.splice(j,1):s.push(v);return rerender()}
+ case 'share':V.modal='share';return rerender();
+ case 'cover':V.modal='cover';return rerender();
+ case 'copylink':try{navigator.clipboard.writeText(v).catch(()=>{})}catch(err){}return toast('Link copied');
+ case 'unshare':{const w=wsOf(V.tmp.ws);w.shared.splice(+v,1);save();return rerender()}
+ case 'setcol':{const w=wsOf(V.tmp.ws);w.color=v;w.cover=null;save();return rerender()}
+ case 'rmcover':{const w=wsOf(V.tmp.ws);w.cover=null;save();return rerender()}
+ case 'pkgs':return go('pkgs',{target:V.tmp.target});
+ case 'pkg':return go('pkg',{k:v,g:(V.view==='ws'&&wsOf(V.tmp.ws)?.guests)||50,target:V.tmp.target||(V.view==='ws'?V.tmp.ws:undefined)});
+ case 'kg':V.tmp.g=Math.max(10,(V.tmp.g||50)+ +v);return rerender();
+ case 'addpkg':{const w=wsOf($('#kTarget').value),k=PKGS.find(x=>x.id===V.tmp.k),before=planned(w);applyPkg(w,k,V.tmp.g||50);budgetAlert(w,before);save();openEvent(w.id);return toast('Package added to '+w.name)}
+ case 'addneed':{const w=wsOf(V.tmp.ws);w.needs=[...new Set([...(w.needs||[]),v])];save();return rerender()}
+ case 'rmneed':{const w=wsOf(V.tmp.ws);w.needs=(w.needs||[]).filter(c=>c!==v);save();return rerender()}
+ case 'lang':return setLang(v||(LANG==='ar'?'en':'ar'));
+ }
+});
+function openEvent(id){V.stack=[{view:'events',tmp:{}}];V.view='ws';V.tmp={ws:id,etab:'plan'};V.modal=null;render();const m=$('.main');if(m)m.scrollTop=0}
+function resetAll(){S=seed();save();V=freshV();render();toast('Demo data reset')}
+$('.guide').addEventListener('click',e=>{if(e.target.closest('#resetAll'))resetAll()});
+
+app.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target.id,u=me();
+ if(f==='fLogin'){let ph=$('#lPhone').value.replace(/\D/g,'');if(ph.startsWith('966'))ph=ph.slice(3);if(!ph.startsWith('0'))ph='0'+ph;
+  if(!phoneOk(ph))return $('#lErr').textContent='Enter a Saudi mobile number, like 5X XXX XXXX.';
+  V.stack=[{view:'login',tmp:{phone:ph}}];V.view='otp';V.tmp={phone:ph,code:newCode()};render();return}
+ if(f==='fOtp'){const c=$('#oCode').value.trim();if(c!==V.tmp.code)return $('#oErr').textContent='That code is not right. Check the SMS and try again.';
+  const x=S.users.find(z=>z.phone===V.tmp.phone);
+  if(!x){const ph=V.tmp.phone;V.view='signup';V.tmp={phone:ph,role:'customer'};return render()}
+  S.session={id:x.id,role:x.role};save();V=freshV();render();return toast('Welcome back, '+x.name.split(' ')[0])}
+ if(f==='fSign'){const prov=V.tmp.role==='provider',g=id=>$(id)?.value.trim()||'';
+  const name=g('#sName'),email=g('#sEmail'),maroof=g('#sMaroof'),phone=V.tmp.phone;
+  const err=!name?'Enter your name.':email&&!/^\S+@\S+\.\S+$/.test(email)?'That email does not look right.':prov&&!/^\d{10}$/.test(maroof)?'Maroof number should be 10 digits.':'';
+  if(err)return $('#sErr').textContent=err;
+  const x={id:uid(prov?'p':'c'),role:prov?'provider':'customer',name,email,phone,cards:[],addrs:[],saved:[]};if(prov){x.maroof=maroof;x.cat=$('#sCat').value}
+  S.users.push(x);S.session={id:x.id,role:x.role};notify(x.id,prov?'Welcome to Umnak. Add your first product so customers can find you.':'Welcome to Umnak. Tap Create new event to start planning.');save();V=freshV();if(prov)V.view='pproducts';render();return toast('Account created')}
+ if(f==='fAcc'){const name=$('#aName').value.trim(),email=$('#aEmail').value.trim(),phone=$('#aPhone').value.replace(/\s/g,'');
+  const err=!name?'Name cannot be empty.':email&&!/^\S+@\S+\.\S+$/.test(email)?'Enter a valid email.':!phoneOk(phone)?'Phone should be 10 digits starting with 05.':S.users.some(z=>z.phone===phone&&z.id!==u.id)?'Another account uses this phone.':'';
+  if(err)return $('#aErr').textContent=err;Object.assign(u,{name,email,phone});save();rerender();return toast('Account updated')}
+ if(f==='fCard'){const c=checkCard();if(typeof c==='string')return $('#cErr').textContent=c;u.cards.push(c);save();V.modal=null;rerender();return toast('Card saved')}
+ if(f==='fWs'){const w=wsOf(V.tmp.ws),name=$('#eName').value.trim(),date=$('#eDate').value,gs=$('#eGuests').value.replace(/\D/g,''),bd=$('#eBudget').value.replace(/[^\d.]/g,'');
+  const err=!name?'Enter a name.':!date?'Pick a date.':date<addDays(2)?'Pick a date at least 2 days away. Changes close 48 hours before an event.':bd!==''&&!(+bd>0)?'Budget should be above zero, or empty.':'';
+  if(err)return $('#eErr').textContent=err;
+  if(V.tmp.lk){const l=readLoc(u);if(typeof l==='string')return $('#eErr').textContent=l;w.loc=l}
+  const before=planned(w)>(w.budget||Infinity);
+  Object.assign(w,{name,type:$('#eType').value,date,guests:gs?+gs:null,budget:bd===''?null:+bd,notes:$('#eNotes').value});
+  if(!before)budgetAlert(w,0);
+  save();V.tmp.etab='plan';V.tmp.lk=undefined;V.tmp.la=undefined;render();return toast('Event updated')}
+ if(f==='fPay'){const pay=V.tmp.pay||'apple',w=wsOf(V.tmp.ws);
+  if(pay==='apple'){}
+  else if(pay==='new'){const c=checkCard();if(typeof c==='string')return $('#cErr').textContent=c;u.cards.push(c)}
+  else if(pay.startsWith('card')&&!/^\d{3,4}$/.test($('#cCvv').value.trim()))return $('#cErr').textContent='Enter the CVV on the back of your card.';
+  const items=toOrder(w),byProv={};
+  items.forEach(i=>{const p=prod(i.pid);(byProv[p.prov]=byProv[p.prov]||[]).push(i)});
+  Object.entries(byProv).forEach(([prov,its])=>{const o={id:uid('o'),cust:u.id,prov,items:its.map(i=>({pid:i.pid,name:prod(i.pid).name,price:prod(i.pid).price,qty:i.qty,early:(V.tmp.early||[]).includes(i.pid)&&!!prod(i.pid).early})),pay:pay==='apple'?'apple':'card',status:'pending',ws:w.id,where:locPlain(w),date:w.date,created:Date.now()};o.fee=o.items.filter(i=>i.early).reduce((s,i)=>s+prod(i.pid).early,0);o.total=o.items.reduce((s,i)=>s+i.price*i.qty,0)+o.fee;S.orders.push(o);its.forEach(i=>{i.ordered=o.id;i.locked=true});w.draft=false;notify(prov,`New order from ${u.name}: ${o.items.map(i=>i.name).join(', ')}.`)});
+  const n=Object.keys(byProv).length;notify(u.id,`Your ${w.name} order was sent to ${n} provider${n>1?'s':''}.`);
+  save();V.stack.pop();V.view='ws';V.tmp={ws:w.id,etab:'summary'};render();return toast('Payment successful. Your order has been sent')}
+ if(f==='fShare'){const w=wsOf(V.tmp.ws),name=$('#shName').value.trim();let ph=$('#shPhone').value.replace(/\D/g,'');if(ph.startsWith('966'))ph=ph.slice(3);if(!ph.startsWith('0'))ph='0'+ph;
+  if(!name)return $('#shErr').textContent='Enter their name.';if(!phoneOk(ph))return $('#shErr').textContent='Enter a Saudi mobile number, like 05X XXX XXXX.';
+  w.shared=w.shared||[];if(w.shared.some(p=>p.phone===ph))return $('#shErr').textContent='Already shared with this number.';
+  w.shared.push({name,phone:ph});const x=S.users.find(z=>z.phone===ph);if(x)notify(x.id,`${u.name} shared ${w.name} with you.`);save();rerender();return toast('Shared with '+name)}
+ if(f==='fProd'){const name=$('#pName').value.trim(),price=parseFloat($('#pPrice').value.replace(/,/g,''));
+  if(!name)return $('#pErr').textContent='Enter a product name.';if(!(price>0))return $('#pErr').textContent='Enter a price above zero.';
+  const data={name,price:Math.round(price),cat:$('#pCat').value,desc:$('#pDesc').value.trim(),perGuest:$('#pPer').checked};if(V.tmp.img!==undefined)data.img=V.tmp.img;
+  const p=V.tmp.pid?prod(V.tmp.pid):null;
+  if(p){Object.assign(p,data);toast('Product has been updated')}else{S.products.push({id:uid('x'),prov:u.id,rating:5,reviews:0,img:null,...data});toast('Product has been added')}
+  save();return tab('pproducts')}
+});
+app.addEventListener('input',e=>{
+ if(e.target.id==='lPhone'){e.target.value=fmtPhone(e.target.value)}
+ if(e.target.id==='oCode'){e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);if(e.target.value.length===4)$('#fOtp').requestSubmit()}
+ if(e.target.id==='q'){const q=e.target.value.trim().toLowerCase(),s=$('#sugg');
+  if(!q){s.innerHTML='';return}
+  const hits=S.products.filter(p=>srch(p).includes(q)).slice(0,5);
+  s.innerHTML=hits.length?`<div class="sugg">${hits.map(p=>`<button data-a="prod" data-v="${p.id}">${ico(CI[p.cat])}<span class="grow">${esc(p.name)}</span><span class="muted">${sar(p.price)}</span></button>`).join('')}</div>`:'';
+ }
+});
+app.addEventListener('keydown',e=>{
+ if(e.target.id==='q'&&e.key==='Enter'){e.preventDefault();const q=e.target.value.trim();if(q)go('list',{q,target:V.tmp.target})}
+ else if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute('role')==='button'){e.preventDefault();e.target.click()}
+ if(e.key==='Escape'&&V.modal){V.modal=null;rerender()}
+});
+app.addEventListener('change',e=>{
+ if(e.target.id==='sort'){V.sort=e.target.value;render()}
+ if(e.target.id==='pTarget'||e.target.id==='kTarget'){V.tmp.pick=e.target.value;rerender()}
+ if(e.target.id==='coverIn'){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,900/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const w=wsOf(V.tmp.ws);w.cover=c.toDataURL('image/jpeg',.72);save();V.modal=null;rerender();toast('Header photo added')};im.src=r.result};r.readAsDataURL(file)}
+ if(e.target.id==='pPhoto'){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,480/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const keep={};['pName','pPrice','pDesc'].forEach(id=>keep[id]=$('#'+id).value);V.tmp.img=c.toDataURL('image/jpeg',.8);render();Object.entries(keep).forEach(([id,v])=>$('#'+id).value=v)};im.src=r.result};r.readAsDataURL(file)}
+});
+const MO=new MutationObserver(ms=>{if(LANG!=='ar')return;ms.forEach(m=>{if(m.type==='characterData')trText(m.target);else m.addedNodes.forEach(trTree)});MO.takeRecords()});
+MO.observe(document.body,{childList:true,subtree:true,characterData:true});
+applyDir();
+render();
+}
+</script>
+</body>
+</html>
